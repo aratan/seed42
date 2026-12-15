@@ -1,14 +1,10 @@
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
-import {
-  registerAppResource,
-  registerAppTool,
-  RESOURCE_MIME_TYPE
-} from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import appHtml from "../mcp-app.html";
 
 const OWNER = "aratan";
 const RESOURCE_URI = "ui://sc256/project-explorer.html";
+const RESOURCE_MIME_TYPE = "text/html;profile=mcp-app";
 const PROJECTS = [
   {
     slug: "MyGPT",
@@ -107,8 +103,7 @@ function createServer() {
     version: "0.1.0"
   });
 
-  registerAppTool(
-    server,
+  server.registerTool(
     "browse-sc256-projects",
     {
       title: "Explorar proyectos SC256",
@@ -180,8 +175,7 @@ function createServer() {
     }
   );
 
-  registerAppResource(
-    server,
+  server.registerResource(
     "SC256 Project Explorer",
     RESOURCE_URI,
     {
