@@ -50,7 +50,7 @@
     </a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú"><span></span><span></span></button>
     <nav id="site-nav" class="site-nav" aria-label="Navegación principal">
-      <a href="#enfoque">Enfoque</a><a href="#investigaciones">Investigaciones</a><a href="#proyectos">Proyectos</a><a href="#canales">Canales</a><a href="#agentes">Agentes</a>
+      <a href="#enfoque">Enfoque</a><a href="#investigaciones">Investigaciones</a><a href="#proyectos">Proyectos</a><a href="#laboratorio">Laboratorio</a><a href="#canales">Canales</a><a href="#agentes">Agentes</a>
       <a class="nav-cta" href="https://www.youtube.com/@sc-256" target="_blank" rel="noopener noreferrer">Entrar al laboratorio <span>↗</span></a>
     </nav>
   </header>
@@ -183,6 +183,37 @@
       </div>
       <p id="project-empty" class="project-empty" hidden>No hay proyectos que coincidan con esa búsqueda.</p>
       <div class="projects-footer"><span>CATÁLOGO PÚBLICO · SOLO LECTURA</span><a href="https://github.com/aratan?tab=repositories" target="_blank" rel="noopener noreferrer">Ver todos los repositorios ↗</a></div>
+    </section>
+
+    <section class="mini-lab section" id="laboratorio">
+      <div class="section-label"><span>04</span> / MINI LABORATORIO</div>
+      <div class="lab-heading">
+        <h2>Auditoría rápida<br>de <em>cabeceras HTTP.</em></h2>
+        <p>Comprueba si una respuesta HTTP incluye algunas cabeceras defensivas habituales. El análisis se ejecuta íntegramente en tu navegador: el texto que pegues no se envía a ningún servidor.</p>
+      </div>
+      <div class="header-audit">
+        <div class="audit-input">
+          <label for="headers-input">PEGA AQUÍ LAS CABECERAS DE RESPUESTA</label>
+          <textarea id="headers-input" rows="9" spellcheck="false" autocapitalize="off">HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'self'
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Cross-Origin-Opener-Policy: same-origin</textarea>
+          <div class="audit-actions">
+            <button class="button button-primary" id="analyze-headers" type="button">Analizar cabeceras <span>→</span></button>
+            <button class="audit-reset" id="reset-headers" type="button">Restaurar ejemplo</button>
+          </div>
+        </div>
+        <div class="audit-output">
+          <div class="audit-output-head"><span>RESULTADO LOCAL</span><span id="audit-summary">Pendiente de análisis</span></div>
+          <ul id="audit-results" aria-live="polite">
+            <li class="audit-placeholder">Pulsa «Analizar cabeceras» para obtener el resultado.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="section-footnote">Comprobación de presencia, no auditoría completa. Una cabecera presente puede estar mal configurada; revisa directivas, compatibilidad y contexto antes de sacar conclusiones.</p>
     </section>
 
     <section class="mcp-section section" id="agentes">
