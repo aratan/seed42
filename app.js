@@ -415,3 +415,83 @@ if (year) year.textContent = String(new Date().getFullYear());
     })
     .catch(() => renderStatus("No se pudo cargar el feed ahora. El canal sigue disponible desde el enlace superior."));
 })();
+
+
+// Cursos de Udemy: tarjetas informativas que redirigen a Udemy.
+// Sin iframe (Udemy lo bloquea con X-Frame-Options); datos vía proxy
+// del Worker, cacheados 12 h en servidor.
+(() => {
+  const container = document.querySelector("#udemy-courses");
+  const updated = document.querySelector("#udemy-courses-updated");
+  if (!container) return;
+
+  const renderStatus = (message) => {
+    const status = document.createElement("p");
+    status.className = "feed-status";
+    status.textContent = message;
+    container.replaceChildren(status);
+    container.setAttribute("aria-busy", "false");
+  };
+
+  fetch("https://sc256-mcp.victor-arbiol.workers.dev/udemy-courses", {
+    headers: { Accept: "application/json" }
+  })
+    .then((response) => {
+      if (!response.ok) throw new Error("Cursos no disponibles");
+      return response.json();
+    })
+    .then((payload) => {
+      const courses = payload && Array.isArray(payload.courses) ? payload.courses : [];
+      if (!courses.length) {
+        renderStatus("Todavía no hay cursos publicados. Vuelve pronto.");
+        return;
+      }
+      const fragment = document.createDocumentFragment();
+      for (const course of courses.slice(0, 9)) {
+        let url;
+        try { url = new URL(course.url); } catch { continue; }
+        if (!/(^|\.)udemy\.com$/.test(url.hostname)) continue;
+        const card = document.createElement("a");
+        card.className = "feed-card course-card";
+        card.href = url.href;
+        card.target = "_blank";
+        card.rel = "noopener noreferrer";
+
+        if (course.image) {
+          const image = document.createElement("img");
+          image.src = course.image;
+          image.alt = "";
+          image.loading = "lazy";
+          image.width = 480;
+          image.height = 270;
+          card.append(image);
+        }
+        const meta = document.createElement("span");
+        const rating = typeof course.rating === "number" && course.rating > 0
+          ? "★ " + course.rating.toFixed(1).replace(".", ",")
+          : "CURSO UDEMY";
+        meta.textContent = course.price ? rating + " · " + course.price : rating;
+
+        const title = document.createElement("strong");
+        title.textContent = String(course.title || "Curso SC256");
+        const action = document.createElement("small");
+        action.textContent = "VER CURSO EN UDEMY ↗";
+        card.append(meta, title, action);
+        fragment.append(card);
+      }
+      if (!fragment.childNodes.length) {
+        renderStatus("No se han encontrado cursos válidos ahora.");
+        return;
+      }
+      container.replaceChildren(fragment);
+      container.setAttribute("aria-busy", "false");
+      if (updated && payload.updatedAt) {
+        const stamp = new Date(payload.updatedAt);
+        if (!Number.isNaN(stamp.getTime())) {
+          updated.textContent = "Tarjetas informativas: el curso se abre en Udemy · actualizado " +
+            stamp.toLocaleString("es-ES") + " · caché de 12 horas.";
+        }
+      }
+    })
+    .catch(() => renderStatus("No se pudieron cargar los cursos ahora. Inténtalo más tarde."));
+})();

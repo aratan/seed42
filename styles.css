@@ -133,3 +133,8 @@ h1{font-size:clamp(64px,8vw,104px);line-height:.98;letter-spacing:-.085em;font-w
 .feed-card small{margin-top:auto;color:var(--cyan);font:8px var(--mono);letter-spacing:.09em}
 .feed-status{grid-column:1/-1;margin:0;padding:22px;border:1px dashed #354450;color:var(--muted);font-size:11px;line-height:1.8}
 @media(max-width:700px){.feed-heading{align-items:start;flex-direction:column}.feed-grid{grid-template-columns:1fr}.feed-card{display:grid;grid-template-columns:112px 1fr;gap:4px 13px;align-items:start}.feed-card img{grid-row:1/4;width:112px;height:68px;margin:0}.feed-card>span,.feed-card strong,.feed-card small{grid-column:2}.feed-card strong{min-height:0;margin:3px 0 5px}}
+
+
+/* Cursos de Udemy (tarjetas, sin iframe) */
+.udemy-courses{border-top:1px solid var(--line-soft)}
+.course-card>span{color:#e8b34b}
