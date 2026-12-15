@@ -65,6 +65,41 @@ if (year) year.textContent = String(new Date().getFullYear());
 
 
 
+// Project cards: HTML is the fallback; live description/language/stars
+// come from one GitHub API request, cached 6 h in localStorage.
+(() => {
+  const cards = [...document.querySelectorAll(".project-card a[href*='github.com/aratan/']")];
+  if (!cards.length) return;
+  const KEY = "sc256:repos", TTL = 6 * 3600e3;
+  const apply = (repos) => {
+    const byName = new Map(repos.map((r) => [r.name.toLowerCase(), r]));
+    for (const link of cards) {
+      const repo = byName.get(link.pathname.split("/").pop().toLowerCase());
+      if (!repo) continue;
+      const card = link.closest(".project-card");
+      if (repo.description) card.querySelector("p").textContent = repo.description;
+      const tag = card.querySelector(".project-card-top span:last-child");
+      if (tag && repo.language) tag.textContent = repo.language.toUpperCase();
+      link.href = repo.html_url;
+      card.dataset.search = (card.dataset.search + " " + (repo.topics || []).join(" ")).trim();
+    }
+  };
+  try {
+    const cached = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (cached && Date.now() - cached.at < TTL) return apply(cached.repos);
+  } catch {}
+  fetch("https://api.github.com/users/aratan/repos?per_page=100&sort=pushed", {
+    headers: { Accept: "application/vnd.github+json" }
+  }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((repos) => {
+    const slim = repos.filter((r) => !r.private && !r.fork).map((r) => ({
+      name: r.name, description: r.description, language: r.language,
+      html_url: r.html_url, topics: r.topics || []
+    }));
+    try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), repos: slim })); } catch {}
+    apply(slim);
+  }).catch(() => {}); // Sin red o con límite: quedan las tarjetas HTML.
+})();
+
 // WebMCP: live, read-only catalogue of selected public GitHub projects.
 (() => {
   const modelContext = document.modelContext;
