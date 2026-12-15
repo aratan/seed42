@@ -34,7 +34,7 @@ El sitio se sirve desde GitHub Pages con dominio personalizado `seed42.uk`. No r
 
 ## YouTube feed
 
-The latest uploads are synchronized from the official Atom feed for channel `UCIehR0_0f5zzffcz93CmuXw`. GitHub Actions runs every six hours and can also be started manually. It writes the six newest public uploads to `videos.json`; the static site reads that file without a third-party RSS proxy or exposing a YouTube API key.
+The latest uploads are synchronized from the official Atom feed for channel `UCIehR0_0f5zzffcz93CmuXw`. GitHub Actions runs every six hours and can also be started manually. The parser is covered by unit tests in `tests/test_youtube_feed.py`. It writes the six newest public uploads to `videos.json`; the static site reads that file without a third-party RSS proxy or exposing a YouTube API key.
 
 - Source: `https://www.youtube.com/feeds/videos.xml?channel_id=UCIehR0_0f5zzffcz93CmuXw`
 - Sync script: `tools/update_youtube_feed.py`
