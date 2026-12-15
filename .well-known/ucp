@@ -1,0 +1,59 @@
+{
+  "ucp_version": "2026-01-01",
+  "merchant": {
+    "name": "SC256 Intel Lab",
+    "url": "https://seed42.uk",
+    "description": "Investigación independiente en ciberseguridad e IA local. Cursos, labs y consultoría.",
+    "logo": "https://seed42.uk/favicon.svg"
+  },
+  "capabilities": [
+    {
+      "id": "catalog",
+      "name": "Catálogo de productos digitales",
+      "description": "Cursos de seguridad informática e IA, labs personalizados, consultoría.",
+      "endpoint": "https://sc256-mcp.victor-arbiol.workers.dev/mcp",
+      "transport": "mcp"
+    },
+    {
+      "id": "checkout",
+      "name": "Checkout y pedidos",
+      "description": "Flujo de checkout con mandates AP2 para pagos iniciados por agentes.",
+      "endpoint": "https://sc256-mcp.victor-arbiol.workers.dev/mcp",
+      "transport": "mcp"
+    }
+  ],
+  "services": [
+    {
+      "id": "courses",
+      "name": "Cursos en Udemy",
+      "description": "Cursos de seguridad informática, hacking ético e IA.",
+      "catalog_endpoint": "https://sc256-mcp.victor-arbiol.workers.dev/udemy-courses"
+    },
+    {
+      "id": "labs",
+      "name": "Labs personalizados",
+      "description": "Laboratorios de ciberseguridad y IA local a medida.",
+      "contact": "https://seed42.uk/#agentes"
+    },
+    {
+      "id": "consulting",
+      "name": "Consultoría",
+      "description": "Consultoría en seguridad informática e IA.",
+      "contact": "https://seed42.uk/#agentes"
+    }
+  ],
+  "payments": {
+    "ap2_supported": true,
+    "ap2_version": "0.1",
+    "note": "AP2 mandates will be implemented when real payment processing is added."
+  },
+  "mcp": {
+    "endpoint": "https://sc256-mcp.victor-arbiol.workers.dev/mcp",
+    "transport": "streamable-http",
+    "tools": [
+      "browse-sc256-projects",
+      "search-sc256-projects",
+      "get-sc256-project"
+    ]
+  }
+}

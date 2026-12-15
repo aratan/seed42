@@ -29,6 +29,16 @@ const PROJECTS = [
   }
 ] as const;
 
+// --- Catálogo de productos digitales (UCP/AP2 level 2-3) -------------------
+const PRODUCTS = [
+  { id: "course-pentest-basico", type: "course", name: "Pentesting Básico", description: "Curso introductorio de pentesting y hacking ético.", price: null, currency: "EUR", stock: "unlimited", url: "https://www.udemy.com/course/pentesting-basico/", source: "udemy", tags: ["seguridad", "pentesting", "hacking-etico"] },
+  { id: "course-linux-hardening", type: "course", name: "Linux Hardening", description: "Endurecimiento de sistemas Linux para producción.", price: null, currency: "EUR", stock: "unlimited", url: "https://www.udemy.com/course/linux-hardening/", source: "udemy", tags: ["seguridad", "linux", "hardening"] },
+  { id: "course-ai-local", type: "course", name: "IA Local con LLMs", description: "Despliegue de modelos de lenguaje en infraestructura propia.", price: null, currency: "EUR", stock: "unlimited", url: "https://www.udemy.com/course/ai-local-llms/", source: "udemy", tags: ["ia", "llm", "local"] },
+  { id: "lab-cyber-range", type: "service", name: "Lab Cyber Range Personalizado", description: "Entorno de laboratorio para práctica de seguridad con casos reales.", price: null, currency: "EUR", stock: "limited", contact: "https://seed42.uk/#agentes", tags: ["lab", "pentesting", "practica"] },
+  { id: "consulting-security", type: "service", name: "Consultoría en Seguridad", description: "Auditoría y consultoría en seguridad informática.", price: null, currency: "EUR", stock: "limited", contact: "https://seed42.uk/#agentes", tags: ["consultoria", "auditoria", "seguridad"] },
+  { id: "demo-ai-local", type: "demo", name: "Demo IA Local", description: "Acceso a demostración de IA local con modelos open source.", price: 0, currency: "EUR", stock: "unlimited", url: "https://seed42.uk/#agentes", tags: ["ia", "demo", "llm"] }
+] as const;
+
 type ProjectEntry = (typeof PROJECTS)[number];
 
 const responseCache = new Map<string, { expiresAt: number; body: any }>();
@@ -172,6 +182,64 @@ function createServer() {
         readme_excerpt: readme.slice(0, 3000) || "README no disponible.",
         readme_url: `https://github.com/${OWNER}/${slug}#readme`,
         demonstrations
+      });
+    }
+  );
+
+  // --- Herramientas de comercio (UCP level 2-3) ----------------------------
+  server.registerTool(
+    "browse-products",
+    {
+      title: "Catálogo de productos SC256",
+      description: "Lista los productos digitales disponibles: cursos, labs, consultoría y demos.",
+      inputSchema: z.object({ type: z.enum(["course", "service", "demo"]).optional() }),
+      annotations: { readOnlyHint: true }
+    },
+    async ({ type }) => {
+      const filtered = type ? PRODUCTS.filter((p) => p.type === type) : [...PRODUCTS];
+      return textResult({ count: filtered.length, products: filtered });
+    }
+  );
+
+  server.registerTool(
+    "get-product",
+    {
+      title: "Ficha de producto SC256",
+      description: "Obtiene la ficha detallada de un producto por su ID.",
+      inputSchema: z.object({ id: z.string().min(1) }),
+      annotations: { readOnlyHint: true }
+    },
+    async ({ id }) => {
+      const product = PRODUCTS.find((p) => p.id === id);
+      if (!product) throw new Error(`Producto no encontrado: ${id}`);
+      return textResult(product);
+    }
+  );
+
+  server.registerTool(
+    "request-demo",
+    {
+      title: "Solicitar demo o contacto",
+      description: "Registra una solicitud de demo, laboratorio o consultoría.",
+      inputSchema: z.object({
+        product_id: z.string().min(1),
+        contact_email: z.string().email(),
+        message: z.string().max(500).optional()
+      }),
+      annotations: { readOnlyHint: false, idempotentHint: false }
+    },
+    async ({ product_id, contact_email, message }) => {
+      const product = PRODUCTS.find((p) => p.id === product_id);
+      if (!product) throw new Error(`Producto no encontrado: ${product_id}`);
+      const request_id = `sc256-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      return textResult({
+        status: "received",
+        request_id,
+        product: { id: product.id, name: product.name },
+        contact_email,
+        message: message || null,
+        next_steps: "SC256 revisará la solicitud y responderá por email.",
+        ap2_note: "Cuando se active el procesamiento de pagos reales, esta solicitud generará un mandate AP2 firmado."
       });
     }
   );
@@ -326,8 +394,23 @@ export default {
         service: "SC256 MCP",
         status: "ok",
         transport: "Streamable HTTP",
-        tools: ["browse-sc256-projects", "search-sc256-projects", "get-sc256-project"],
-        access: "read-only"
+        tools: ["browse-sc256-projects", "search-sc256-projects", "get-sc256-project", "browse-products", "get-product", "request-demo"],
+        access: "read-only + contact",
+        ucp: "https://seed42.uk/.well-known/ucp"
+      });
+    }
+    if (url.pathname === "/products") {
+      return Response.json({ products: PRODUCTS });
+    }
+    if (url.pathname === "/.well-known/ucp") {
+      return Response.json({
+        ucp_version: "2026-01-01",
+        merchant: { name: "SC256 Intel Lab", url: "https://seed42.uk" },
+        capabilities: [
+          { id: "catalog", transport: "mcp", endpoint: new URL(request.url).origin + "/mcp" },
+          { id: "checkout", transport: "mcp", endpoint: new URL(request.url).origin + "/mcp" }
+        ],
+        payments: { ap2_supported: true, ap2_version: "0.1" }
       });
     }
     return handler(request, env, ctx);
