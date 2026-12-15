@@ -5,7 +5,7 @@ from tools.update_youtube_feed import parse_feed
 
 class YouTubeFeedParserTests(unittest.TestCase):
     def test_extracts_valid_videos_and_constructs_safe_urls(self):
-        xml = b"""<?xml version="1.0" encoding="UTF-8"?>
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
         <feed xmlns="http://www.w3.org/2005/Atom"
               xmlns:yt="http://www.youtube.com/xml/schemas/2015">
           <entry>
@@ -23,7 +23,7 @@ class YouTubeFeedParserTests(unittest.TestCase):
             <title>Segundo vídeo</title>
             <published>2026-12-14T08:00:00+00:00</published>
           </entry>
-        </feed>"""
+        </feed>""".encode("utf-8")
         videos = parse_feed(xml)
         self.assertEqual(len(videos), 2)
         self.assertEqual(videos[0]["videoId"], "abcdefghijk")
