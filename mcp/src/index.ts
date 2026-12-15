@@ -1,0 +1,207 @@
+import { createMcpHandler } from "agents/mcp/server";
+import { McpServer } from "@modelcontextprotocol/server";
+import {
+  registerAppResource,
+  registerAppTool,
+  RESOURCE_MIME_TYPE
+} from "@modelcontextprotocol/ext-apps/server";
+import { z } from "zod";
+import appHtml from "../mcp-app.html";
+
+const OWNER = "aratan";
+const RESOURCE_URI = "ui://sc256/project-explorer.html";
+const PROJECTS = [
+  {
+    slug: "MyGPT",
+    name: "MyGPT",
+    focus: "LLM local desarrollado en Rust, con backend CUDA experimental."
+  },
+  {
+    slug: "decisor",
+    name: "decisor",
+    focus: "Cliente Go para obtener probabilidades estructuradas de modelos Ollama locales."
+  },
+  {
+    slug: "company-enrich",
+    name: "company-enrich",
+    focus: "Herramienta CLI para enriquecer dominios y correos corporativos."
+  },
+  {
+    slug: "nlpyoutubeBot",
+    name: "NLPYouTubeBot",
+    focus: "Bot de Telegram para analizar toxicidad en comentarios de YouTube mediante NLP."
+  }
+] as const;
+
+type ProjectEntry = (typeof PROJECTS)[number];
+
+async function githubJson(url: string): Promise<any> {
+  const response = await fetch(url, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "SC256-MCP/0.1"
+    }
+  });
+  if (response.status === 403 || response.status === 429) {
+    throw new Error("GitHub ha limitado temporalmente las consultas. Inténtalo más tarde.");
+  }
+  if (!response.ok) {
+    throw new Error(`GitHub respondió con HTTP ${response.status}.`);
+  }
+  return response.json();
+}
+
+async function readProject(entry: ProjectEntry) {
+  const metadata = await githubJson(`https://api.github.com/repos/${OWNER}/${encodeURIComponent(entry.slug)}`);
+  if (metadata.private || metadata.archived) {
+    throw new Error("El repositorio no está disponible en el catálogo público.");
+  }
+  return {
+    slug: entry.slug,
+    name: metadata.name ?? entry.name,
+    description: metadata.description ?? entry.focus,
+    focus: entry.focus,
+    url: metadata.html_url,
+    language: metadata.language ?? "No especificado",
+    stars: metadata.stargazers_count ?? 0,
+    forks: metadata.forks_count ?? 0,
+    updated_at: metadata.updated_at ?? "",
+    pushed_at: metadata.pushed_at ?? "",
+    open_issues: metadata.open_issues_count ?? 0,
+    license: metadata.license?.spdx_id ?? "No especificada",
+    topics: Array.isArray(metadata.topics) ? metadata.topics : [],
+    homepage: metadata.homepage ?? "",
+    repository_state: metadata.archived ? "archived" : "active"
+  };
+}
+
+function textResult(value: unknown) {
+  return {
+    content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }]
+  };
+}
+
+function createServer() {
+  const server = new McpServer({
+    name: "SC256 Intel Lab",
+    version: "0.1.0"
+  });
+
+  registerAppTool(
+    server,
+    "browse-sc256-projects",
+    {
+      title: "Explorar proyectos SC256",
+      description: "Abre el explorador visual SC256 y consulta los metadatos actuales de sus repositorios públicos seleccionados. Solo lectura.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true },
+      _meta: { ui: { resourceUri: RESOURCE_URI } }
+    },
+    async () => {
+      const projects = await Promise.all(PROJECTS.map(readProject));
+      return textResult({
+        source: "GitHub REST API",
+        policy: "Catálogo público curado; solo lectura.",
+        projects
+      });
+    }
+  );
+
+  server.registerTool(
+    "search-sc256-projects",
+    {
+      title: "Buscar proyectos SC256",
+      description: "Busca en el catálogo público SC256 por nombre, descripción, tecnología o área. Solo lectura.",
+      inputSchema: z.object({ query: z.string().min(1).max(100) }),
+      annotations: { readOnlyHint: true }
+    },
+    async ({ query }) => {
+      const term = query.trim().toLowerCase();
+      const projects = await Promise.all(PROJECTS.map(readProject));
+      const matches = projects.filter((project) =>
+        [project.slug, project.name, project.description, project.focus, project.language, ...project.topics]
+          .join(" ").toLowerCase().includes(term)
+      );
+      return textResult({ query, count: matches.length, projects: matches });
+    }
+  );
+
+  server.registerTool(
+    "get-sc256-project",
+    {
+      title: "Consultar ficha de proyecto SC256",
+      description: "Obtiene metadatos actuales, README y demostraciones detectables de un repositorio público permitido. Solo lectura.",
+      inputSchema: z.object({ slug: z.enum(["MyGPT", "decisor", "company-enrich", "nlpyoutubeBot"]) }),
+      annotations: { readOnlyHint: true }
+    },
+    async ({ slug }) => {
+      const entry = PROJECTS.find((project) => project.slug === slug);
+      if (!entry) throw new Error("Proyecto fuera del catálogo permitido.");
+      const project = await readProject(entry);
+      const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${encodeURIComponent(slug)}/${encodeURIComponent((await githubJson(`https://api.github.com/repos/${OWNER}/${encodeURIComponent(slug)}`)).default_branch || "main")}/README.md`;
+      const readmeResponse = await fetch(rawUrl);
+      const readme = readmeResponse.ok ? await readmeResponse.text() : "";
+      const demonstrations: Array<{ name: string; url: string }> = [];
+      if (project.homepage) demonstrations.push({ name: "Web / demo del proyecto", url: project.homepage });
+      for (const match of readme.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)) {
+        const name = match[1].trim() || "Demostración";
+        const url = match[2].replace(/&amp;/g, "&");
+        if (/demo|live|play|preview|video|youtube|youtu\.be|pages\.dev|github\.io/i.test(name + " " + url) &&
+            !demonstrations.some((item) => item.url === url)) {
+          demonstrations.push({ name, url });
+        }
+        if (demonstrations.length >= 8) break;
+      }
+      return textResult({
+        project,
+        readme_excerpt: readme.slice(0, 3000) || "README no disponible.",
+        readme_url: `https://github.com/${OWNER}/${slug}#readme`,
+        demonstrations
+      });
+    }
+  );
+
+  registerAppResource(
+    server,
+    "SC256 Project Explorer",
+    RESOURCE_URI,
+    {
+      mimeType: RESOURCE_MIME_TYPE,
+      description: "Explorador interactivo de proyectos públicos de SC256.",
+      _meta: {
+        ui: {
+          csp: {
+            resourceDomains: ["https://esm.sh"]
+          }
+        }
+      }
+    },
+    async () => ({
+      contents: [{
+        uri: RESOURCE_URI,
+        mimeType: RESOURCE_MIME_TYPE,
+        text: appHtml
+      }]
+    })
+  );
+
+  return server;
+}
+
+const handler = createMcpHandler(createServer);
+
+export default {
+  fetch(request: Request, env: unknown, ctx: ExecutionContext) {
+    const url = new URL(request.url);
+    if (url.pathname === "/health") {
+      return Response.json({
+        service: "SC256 MCP",
+        status: "ok",
+        transport: "Streamable HTTP",
+        tools: ["browse-sc256-projects", "search-sc256-projects", "get-sc256-project"],
+        access: "read-only"
+      });
+    }
+    return handler(request, env, ctx);
+  }
+};
