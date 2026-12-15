@@ -1,0 +1,99 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-15",
+  "products": [
+    {
+      "id": "course-pentest-basico",
+      "type": "course",
+      "name": "Pentesting Básico",
+      "description": "Curso introductorio de pentesting y hacking ético.",
+      "price": null,
+      "currency": "EUR",
+      "stock": "unlimited",
+      "url": "https://www.udemy.com/course/pentesting-basico/",
+      "source": "udemy",
+      "tags": [
+        "seguridad",
+        "pentesting",
+        "hacking-etico"
+      ]
+    },
+    {
+      "id": "course-linux-hardening",
+      "type": "course",
+      "name": "Linux Hardening",
+      "description": "Endurecimiento de sistemas Linux para producción.",
+      "price": null,
+      "currency": "EUR",
+      "stock": "unlimited",
+      "url": "https://www.udemy.com/course/linux-hardening/",
+      "source": "udemy",
+      "tags": [
+        "seguridad",
+        "linux",
+        "hardening"
+      ]
+    },
+    {
+      "id": "course-ai-local",
+      "type": "course",
+      "name": "IA Local con LLMs",
+      "description": "Despliegue de modelos de lenguaje en infraestructura propia.",
+      "price": null,
+      "currency": "EUR",
+      "stock": "unlimited",
+      "url": "https://www.udemy.com/course/ai-local-llms/",
+      "source": "udemy",
+      "tags": [
+        "ia",
+        "llm",
+        "local"
+      ]
+    },
+    {
+      "id": "lab-cyber-range",
+      "type": "service",
+      "name": "Lab Cyber Range Personalizado",
+      "description": "Entorno de laboratorio para práctica de seguridad con casos reales.",
+      "price": null,
+      "currency": "EUR",
+      "stock": "limited",
+      "contact": "https://seed42.uk/#agentes",
+      "tags": [
+        "lab",
+        "pentesting",
+        "practica"
+      ]
+    },
+    {
+      "id": "consulting-security",
+      "type": "service",
+      "name": "Consultoría en Seguridad",
+      "description": "Auditoría y consultoría en seguridad informática.",
+      "price": null,
+      "currency": "EUR",
+      "stock": "limited",
+      "contact": "https://seed42.uk/#agentes",
+      "tags": [
+        "consultoria",
+        "auditoria",
+        "seguridad"
+      ]
+    },
+    {
+      "id": "demo-ai-local",
+      "type": "demo",
+      "name": "Demo IA Local",
+      "description": "Acceso a demostración de IA local con modelos open source.",
+      "price": 0,
+      "currency": "EUR",
+      "stock": "unlimited",
+      "url": "https://seed42.uk/#agentes",
+      "tags": [
+        "ia",
+        "demo",
+        "llm"
+      ]
+    }
+  ]
+}
