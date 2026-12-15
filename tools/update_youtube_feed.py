@@ -72,7 +72,7 @@ def main() -> int:
         "updatedAt": datetime.now(timezone.utc).isoformat(),
         "videos": videos,
     }
-    OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
     print(f"Updated {OUTPUT} with {len(videos)} official channel uploads.")
     return 0
 
