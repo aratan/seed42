@@ -343,3 +343,75 @@ if (year) year.textContent = String(new Date().getFullYear());
     summary.textContent = "Pendiente de análisis";
   });
 })();
+
+
+// Latest public YouTube uploads, synchronized server-side from the channel's official Atom feed.
+(() => {
+  const container = document.querySelector("#youtube-feed");
+  const updated = document.querySelector("#youtube-feed-updated");
+  if (!container) return;
+
+  const renderStatus = (message) => {
+    const status = document.createElement("p");
+    status.className = "feed-status";
+    status.textContent = message;
+    container.replaceChildren(status);
+    container.setAttribute("aria-busy", "false");
+  };
+
+  fetch("/videos.json", { headers: { Accept: "application/json" }, cache: "no-cache" })
+    .then((response) => {
+      if (!response.ok) throw new Error("Feed no disponible");
+      return response.json();
+    })
+    .then((payload) => {
+      if (!payload || !Array.isArray(payload.videos) || payload.videos.length === 0) {
+        renderStatus("Todavía no hay publicaciones sincronizadas. Puedes consultar el canal directamente.");
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      for (const video of payload.videos.slice(0, 6)) {
+        if (!/^[A-Za-z0-9_-]{11}$/.test(video.videoId || "")) continue;
+        const card = document.createElement("a");
+        card.className = "feed-card";
+        card.href = "https://www.youtube.com/watch?v=" + video.videoId;
+        card.target = "_blank";
+        card.rel = "noopener noreferrer";
+
+        const thumbnail = document.createElement("img");
+        thumbnail.src = "https://i.ytimg.com/vi/" + video.videoId + "/mqdefault.jpg";
+        thumbnail.alt = "";
+        thumbnail.loading = "lazy";
+        thumbnail.width = 320;
+        thumbnail.height = 180;
+
+        const title = document.createElement("strong");
+        title.textContent = String(video.title || "Vídeo de SC256");
+        const date = document.createElement("span");
+        const published = new Date(video.published);
+        date.textContent = Number.isNaN(published.getTime())
+          ? "PUBLICACIÓN SC256"
+          : published.toLocaleDateString("es-ES", { year: "numeric", month: "short", day: "numeric" });
+
+        const action = document.createElement("small");
+        action.textContent = "VER VÍDEO ↗";
+        card.append(thumbnail, date, title, action);
+        fragment.append(card);
+      }
+
+      if (!fragment.childNodes.length) {
+        renderStatus("No se han encontrado publicaciones válidas. Puedes consultar el canal directamente.");
+        return;
+      }
+      container.replaceChildren(fragment);
+      container.setAttribute("aria-busy", "false");
+      if (updated && payload.updatedAt) {
+        const stamp = new Date(payload.updatedAt);
+        if (!Number.isNaN(stamp.getTime())) {
+          updated.textContent = "Feed oficial de YouTube · sincronizado " + stamp.toLocaleString("es-ES") + " · actualización cada seis horas.";
+        }
+      }
+    })
+    .catch(() => renderStatus("No se pudo cargar el feed ahora. El canal sigue disponible desde el enlace superior."));
+})();
