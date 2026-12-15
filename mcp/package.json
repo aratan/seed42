@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "1.1.2",
     "@modelcontextprotocol/server": "2.4.0",
     "zod": "^4.1.12"
   },
