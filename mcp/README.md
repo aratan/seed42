@@ -19,16 +19,26 @@ Servidor MCP remoto, sin Vercel, para exponer un catálogo curado de repositorio
 - GitHub puede aplicar límites de tasa; el servicio los comunica sin intentar eludirlos.
 - El endpoint inicial es público. No debe añadirse acceso a datos privados ni operaciones de escritura sin implementar autenticación y aprobación.
 
-## Despliegue gratuito en Cloudflare Workers
+## Despliegue actual
 
-Requisitos: Node.js 20+ y una cuenta gratuita de Cloudflare.
+El servidor está desplegado en Cloudflare Workers:
+
+- Health: https://sc256-mcp.victor-arbiol.workers.dev/health
+- MCP Streamable HTTP: https://sc256-mcp.victor-arbiol.workers.dev/mcp
+- El health check responde `ok`.
+- Cloudflare está conectado al repositorio y redespliega automáticamente cuando hay cambios en `mcp/` que llegan a `main`.
+
+El workflow de GitHub `.github/workflows/mcp-ci.yml` ejecuta `npm install`, `npm run typecheck` y `wrangler deploy --dry-run` para validar cambios. El despliegue real lo gestiona la integración de Cloudflare, no ese workflow.
+
+## Desarrollo local
+
+Requisitos: Node.js 20+.
 
 Desde este directorio:
 
 ```bash
 npm install
 npm run typecheck
-npx wrangler login
 npm run dev
 ```
 
@@ -36,13 +46,7 @@ Prueba local:
 - `http://localhost:8787/health`
 - MCP Inspector: `npx @modelcontextprotocol/inspector` y conecta a `http://localhost:8787/mcp`.
 
-Publicación:
-
-```bash
-npm run deploy
-```
-
-Wrangler mostrará una URL del tipo `https://sc256-mcp.<cuenta>.workers.dev`. El endpoint MCP será esa URL más `/mcp`.
+El despliegue manual sigue disponible con `npm run deploy` si se necesita.
 
 ## Conectar desde un cliente MCP
 
@@ -65,9 +69,9 @@ Los clientes que soporten MCP Apps podrán mostrar el explorador visual al invoc
 
 El código no requiere servicios de IA ni bases de datos. El plan gratuito de Workers tiene límites de uso; el coste depende del volumen y de las condiciones vigentes de Cloudflare. No se garantiza coste cero si se superan los límites gratuitos.
 
-## Pruebas pendientes antes de producción
+## Verificación operativa
 
-1. Instalar dependencias y ejecutar `npm run typecheck`.
-2. Ejecutar `npm run dev` y probar `/health`, listado, búsqueda y ficha con MCP Inspector.
-3. Probar el render de la MCP App en un host que implemente MCP Apps.
-4. Desplegar y comprobar el endpoint público.
+- El propietario ha comprobado que `/health` responde `ok` en el endpoint público.
+- El servidor anuncia tres herramientas de solo lectura y transporte Streamable HTTP.
+- Para validar una integración cliente completa, conecta un cliente MCP a la URL `/mcp` y prueba listado, búsqueda, ficha y apertura de la MCP App.
+- No se deben añadir repositorios privados, credenciales, herramientas de escritura ni ejecución de código sin rediseñar antes los límites de seguridad.
