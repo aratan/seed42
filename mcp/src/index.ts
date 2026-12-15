@@ -71,6 +71,7 @@ async function readProject(entry: ProjectEntry) {
     license: metadata.license?.spdx_id ?? "No especificada",
     topics: Array.isArray(metadata.topics) ? metadata.topics : [],
     homepage: metadata.homepage ?? "",
+    default_branch: metadata.default_branch ?? "main",
     repository_state: metadata.archived ? "archived" : "active"
   };
 }
@@ -138,7 +139,7 @@ function createServer() {
       const entry = PROJECTS.find((project) => project.slug === slug);
       if (!entry) throw new Error("Proyecto fuera del catálogo permitido.");
       const project = await readProject(entry);
-      const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${encodeURIComponent(slug)}/${encodeURIComponent((await githubJson(`https://api.github.com/repos/${OWNER}/${encodeURIComponent(slug)}`)).default_branch || "main")}/README.md`;
+      const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${encodeURIComponent(slug)}/${encodeURIComponent(project.default_branch)}/README.md`;
       const readmeResponse = await fetch(rawUrl);
       const readme = readmeResponse.ok ? await readmeResponse.text() : "";
       const demonstrations: Array<{ name: string; url: string }> = [];
