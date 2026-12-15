@@ -19,6 +19,9 @@ jobs:
       - name: Check JavaScript syntax
         run: node --check app.js
 
+      - name: Test YouTube Atom feed parser
+        run: python3 -m unittest discover -s tests -v
+
       - name: Validate HTML structure, local assets and sitemap
         run: |
           python - <<'PY'
