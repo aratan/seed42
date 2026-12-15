@@ -16,24 +16,12 @@ FEED_URL = f"https://www.youtube.com/feeds/videos.xml?channel_id={CHANNEL_ID}"
 OUTPUT = Path("videos.json")
 ATOM = "{http://www.w3.org/2005/Atom}"
 YT = "{http://www.youtube.com/xml/schemas/2015}"
-MEDIA = "{http://search.yahoo.com/mrss/}"
 VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
-def main() -> int:
-    request = urllib.request.Request(
-        FEED_URL,
-        headers={"User-Agent": "SC256-YouTube-Feed-Sync/1.0", "Accept": "application/atom+xml, application/xml"},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=25) as response:
-            if response.status != 200:
-                raise RuntimeError(f"YouTube returned HTTP {response.status}")
-            root = ET.fromstring(response.read())
-    except Exception as exc:
-        print(f"Feed sync failed; preserving existing videos.json: {exc}", file=sys.stderr)
-        return 1
-
+def parse_feed(xml_data: bytes) -> list[dict[str, str]]:
+    """Return up to six validated public uploads from an Atom feed."""
+    root = ET.fromstring(xml_data)
     videos = []
     for entry in root.findall(f"{ATOM}entry"):
         video_id = (entry.findtext(f"{YT}videoId") or "").strip()
@@ -51,6 +39,28 @@ def main() -> int:
         )
         if len(videos) == 6:
             break
+    return videos
+
+
+def main() -> int:
+    request = urllib.request.Request(
+        FEED_URL,
+        headers={"User-Agent": "SC256-YouTube-Feed-Sync/1.0", "Accept": "application/atom+xml, application/xml"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=25) as response:
+            if response.status != 200:
+                raise RuntimeError(f"YouTube returned HTTP {response.status}")
+            feed_data = response.read()
+    except Exception as exc:
+        print(f"Feed sync failed; preserving existing videos.json: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        videos = parse_feed(feed_data)
+    except ET.ParseError as exc:
+        print(f"YouTube returned invalid Atom XML; preserving existing videos.json: {exc}", file=sys.stderr)
+        return 1
 
     if not videos:
         print("The official feed contained no valid entries; preserving existing videos.json.", file=sys.stderr)
