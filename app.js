@@ -21,6 +21,48 @@ if (menuButton && navigation) {
 const year = document.querySelector("#year");
 if (year) year.textContent = String(new Date().getFullYear());
 
+// Accessible, client-side search and filters for the public project catalogue.
+(() => {
+  const grid = document.querySelector("#project-grid");
+  const search = document.querySelector("#project-search");
+  const filters = [...document.querySelectorAll(".filter-chip")];
+  const count = document.querySelector("#project-count");
+  const empty = document.querySelector("#project-empty");
+  if (!grid || !search || !count || !empty || !filters.length) return;
+
+  const cards = [...grid.querySelectorAll(".project-card")];
+  let activeFilter = "all";
+
+  function updateProjects() {
+    const term = search.value.trim().toLocaleLowerCase("es");
+    let visible = 0;
+    for (const card of cards) {
+      const matchesFilter = activeFilter === "all" || card.dataset.category === activeFilter;
+      const matchesSearch = !term || (card.dataset.search + " " + card.textContent).toLocaleLowerCase("es").includes(term);
+      const show = matchesFilter && matchesSearch;
+      card.hidden = !show;
+      if (show) visible += 1;
+    }
+    count.textContent = visible + (visible === 1 ? " proyecto" : " proyectos");
+    empty.hidden = visible !== 0;
+  }
+
+  search.addEventListener("input", updateProjects);
+  for (const button of filters) {
+    button.addEventListener("click", () => {
+      activeFilter = button.dataset.filter || "all";
+      for (const candidate of filters) {
+        const selected = candidate === button;
+        candidate.classList.toggle("is-active", selected);
+        candidate.setAttribute("aria-pressed", String(selected));
+      }
+      updateProjects();
+    });
+  }
+  updateProjects();
+})();
+
+
 
 
 // WebMCP: live, read-only catalogue of selected public GitHub projects.
