@@ -31,3 +31,12 @@ El sitio se sirve desde GitHub Pages con dominio personalizado `seed42.uk`. No r
 3. Comprobar el vídeo, enlaces externos y consola del navegador.
 4. Verificar `robots.txt` y `sitemap.xml`.
 5. Revisar la página pública después de que GitHub Pages propague el cambio.
+
+## YouTube feed
+
+The latest uploads are synchronized from the official Atom feed for channel `UCIehR0_0f5zzffcz93CmuXw`. GitHub Actions runs every six hours and can also be started manually. It writes the six newest public uploads to `videos.json`; the static site reads that file without a third-party RSS proxy or exposing a YouTube API key.
+
+- Source: `https://www.youtube.com/feeds/videos.xml?channel_id=UCIehR0_0f5zzffcz93CmuXw`
+- Sync script: `tools/update_youtube_feed.py`
+- Workflow: `.github/workflows/youtube-feed.yml`
+- If YouTube is unavailable or the feed has no valid entries, the sync fails without overwriting the last known feed.
