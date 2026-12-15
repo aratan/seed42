@@ -22,125 +22,199 @@ const year = document.querySelector("#year");
 if (year) year.textContent = String(new Date().getFullYear());
 
 
-// WebMCP: expose public, read-only site capabilities to compatible browser agents.
+
+// WebMCP: live, read-only catalogue of selected public GitHub projects.
 (() => {
-  const manager = window.toolManager;
-  if (!manager || typeof manager.registerTool !== "function") return;
+  const modelContext = document.modelContext;
+  const toolManager = window.toolManager;
+  const api = modelContext?.registerTool ? modelContext : toolManager?.registerTool ? toolManager : null;
+  if (!api) return;
 
   const controller = new AbortController();
-  const outputSchema = {
+  const signal = controller.signal;
+  const OWNER = "aratan";
+  const PROJECTS = [
+    { slug: "MyGPT", title: "MyGPT", focus: "LLM local desarrollado en Rust, con backend CUDA experimental." },
+    { slug: "decisor", title: "decisor", focus: "Cliente Go para obtener probabilidades estructuradas de modelos Ollama locales." },
+    { slug: "company-enrich", title: "company-enrich", focus: "Herramienta CLI para enriquecer dominios y correos corporativos." },
+    { slug: "nlpyoutubeBot", title: "NLPYouTubeBot", focus: "Bot de Telegram para analizar toxicidad en comentarios de YouTube mediante NLP." }
+  ];
+  const projectBySlug = new Map(PROJECTS.map((project) => [project.slug.toLowerCase(), project]));
+
+  const projectSchema = {
     type: "object",
     properties: {
+      slug: { type: "string" },
       name: { type: "string" },
       description: { type: "string" },
-      url: { type: "string" }
+      focus: { type: "string" },
+      url: { type: "string" },
+      language: { type: "string" },
+      stars: { type: "integer" },
+      forks: { type: "integer" },
+      updated_at: { type: "string" },
+      license: { type: "string" },
+      topics: { type: "array", items: { type: "string" } },
+      default_branch: { type: "string" }
     },
-    required: ["name", "description", "url"],
+    required: ["slug", "name", "description", "focus", "url", "language", "stars", "forks", "updated_at", "license", "topics", "default_branch"],
     additionalProperties: false
   };
 
-  const tools = [
+  async function githubJson(url, executionSignal) {
+    const response = await fetch(url, {
+      headers: { Accept: "application/vnd.github+json" },
+      signal: executionSignal || signal
+    });
+    if (response.status === 403 || response.status === 429) {
+      throw new Error("GitHub ha limitado temporalmente las consultas públicas. Inténtalo más tarde.");
+    }
+    if (!response.ok) {
+      throw new Error("GitHub respondió con HTTP " + response.status + " al consultar el catálogo.");
+    }
+    return response.json();
+  }
+
+  async function readProject(project, executionSignal) {
+    const metadata = await githubJson(
+      "https://api.github.com/repos/" + OWNER + "/" + encodeURIComponent(project.slug),
+      executionSignal
+    );
+    if (metadata.private || metadata.archived) {
+      throw new Error("El repositorio no está disponible en el catálogo público.");
+    }
+    return {
+      slug: project.slug,
+      name: metadata.name || project.title,
+      description: metadata.description || project.focus,
+      focus: project.focus,
+      url: metadata.html_url,
+      language: metadata.language || "No especificado",
+      stars: metadata.stargazers_count || 0,
+      forks: metadata.forks_count || 0,
+      updated_at: metadata.updated_at || "",
+      license: metadata.license?.spdx_id || "No especificada",
+      topics: Array.isArray(metadata.topics) ? metadata.topics : [],
+      default_branch: metadata.default_branch || "main"
+    };
+  }
+
+  const definitions = [
     {
-      name: "get-site-overview",
-      title: "Consultar SC256 Intel Lab",
-      description: "Devuelve la identidad, propósito y enfoque público de SC256 Intel Lab.",
+      name: "list-github-projects",
+      title: "Listar proyectos públicos de GitHub",
+      description: "Consulta el catálogo seleccionado de repositorios públicos de aratan y devuelve sus metadatos actuales directamente desde GitHub.",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       outputSchema: {
         type: "object",
-        properties: {
-          name: { type: "string" },
-          purpose: { type: "string" },
-          language: { type: "string" },
-          website: { type: "string" }
-        },
-        required: ["name", "purpose", "language", "website"],
+        properties: { projects: { type: "array", items: projectSchema }, source: { type: "string" } },
+        required: ["projects", "source"],
         additionalProperties: false
       },
-      execute: async () => ({
-        name: "SC256 Intel Lab",
-        purpose: "Investigación independiente sobre ciberseguridad, inteligencia de amenazas, seguridad ofensiva controlada e inteligencia artificial local.",
-        language: "Español",
-        website: "https://seed42.uk"
-      })
+      execute: async (_input = {}, context = {}) => {
+        const projects = await Promise.all(PROJECTS.map((project) => readProject(project, context.signal)));
+        return { projects, source: "GitHub REST API; repositorios públicos seleccionados de aratan." };
+      }
     },
     {
-      name: "list-research-areas",
-      title: "Consultar áreas de investigación",
-      description: "Enumera las áreas públicas de trabajo de SC256 y explica el contenido de cada una.",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      outputSchema: {
+      name: "search-github-projects",
+      title: "Buscar en proyectos de GitHub",
+      description: "Busca proyectos del catálogo público por nombre, descripción, tecnología o área de trabajo.",
+      inputSchema: {
         type: "object",
         properties: {
-          areas: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                name: { type: "string" },
-                description: { type: "string" }
-              },
-              required: ["name", "description"],
-              additionalProperties: false
-            }
+          query: { type: "string", description: "Término de búsqueda: por ejemplo Rust, Go, IA, NLP o YouTube." }
+        },
+        required: ["query"],
+        additionalProperties: false
+      },
+      outputSchema: {
+        type: "object",
+        properties: { query: { type: "string" }, projects: { type: "array", items: projectSchema } },
+        required: ["query", "projects"],
+        additionalProperties: false
+      },
+      execute: async ({ query }, context = {}) => {
+        const term = String(query || "").trim().toLowerCase();
+        if (!term) throw new Error("Indica un término para buscar.");
+        const projects = await Promise.all(PROJECTS.map((project) => readProject(project, context.signal)));
+        return {
+          query: term,
+          projects: projects.filter((project) =>
+            [project.slug, project.name, project.description, project.focus, project.language, ...project.topics]
+              .join(" ").toLowerCase().includes(term)
+          )
+        };
+      }
+    },
+    {
+      name: "get-github-project",
+      title: "Consultar un proyecto de GitHub",
+      description: "Obtiene metadatos actuales y un extracto del README de un repositorio público incluido en el catálogo SC256.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          slug: {
+            type: "string",
+            enum: PROJECTS.map((project) => project.slug),
+            description: "Identificador exacto del repositorio incluido en el catálogo."
           }
         },
-        required: ["areas"],
+        required: ["slug"],
         additionalProperties: false
       },
-      execute: async () => ({
-        areas: [
-          { name: "Inteligencia", description: "Análisis de amenazas, tendencias, técnicas y superficie de exposición." },
-          { name: "Seguridad ofensiva", description: "Pruebas controladas, herramientas, técnicas y validación práctica." },
-          { name: "IA local", description: "Agentes, modelos locales y automatización bajo control propio." }
-        ]
-      })
-    },
-    {
-      name: "get-official-links",
-      title: "Obtener enlaces oficiales",
-      description: "Devuelve los canales y recursos públicos enlazados desde SC256 Intel Lab.",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
       outputSchema: {
         type: "object",
         properties: {
-          links: { type: "array", items: outputSchema }
+          project: projectSchema,
+          readme_excerpt: { type: "string" },
+          readme_url: { type: "string" }
         },
-        required: ["links"],
+        required: ["project", "readme_excerpt", "readme_url"],
         additionalProperties: false
       },
-      execute: async () => ({
-        links: [
-          { name: "YouTube", description: "Laboratorios, análisis y demostraciones técnicas.", url: "https://www.youtube.com/@sc-256" },
-          { name: "Instagram", description: "Actualizaciones, ideas y contenido breve.", url: "https://www.instagram.com/sc256intellab/" },
-          { name: "Facebook", description: "Publicaciones y comunidad.", url: "https://www.facebook.com/sc256intellab" },
-          { name: "Recursos", description: "Publicaciones y materiales descargables.", url: "https://aantv.gumroad.com" },
-          { name: "Apoyar el laboratorio", description: "Contribuciones voluntarias para apoyar la investigación independiente.", url: "https://buymeacoffee.com/aratan6" },
-          { name: "Vídeo recomendado", description: "Un SOC en casa con IA y herramientas gratuitas.", url: "https://youtu.be/medaKAczmWQ" },
-          { name: "Repositorio web", description: "Código fuente de la web SC256.", url: "https://github.com/aratan/seed42" }
-        ]
-      })
+      execute: async ({ slug }, context = {}) => {
+        const selected = projectBySlug.get(String(slug || "").toLowerCase());
+        if (!selected) throw new Error("Ese repositorio no forma parte del catálogo público de SC256.");
+        const project = await readProject(selected, context.signal);
+        const rawUrl = "https://raw.githubusercontent.com/" + OWNER + "/" +
+          encodeURIComponent(selected.slug) + "/" + encodeURIComponent(project.default_branch) + "/README.md";
+        const response = await fetch(rawUrl, { signal: context.signal || signal });
+        let readme = "";
+        if (response.ok) readme = (await response.text()).slice(0, 1800);
+        return {
+          project,
+          readme_excerpt: readme || "No se ha podido obtener el README público.",
+          readme_url: "https://github.com/" + OWNER + "/" + selected.slug + "#readme"
+        };
+      }
     }
   ];
 
-  const registration = Promise.allSettled(
-    tools.map((tool) =>
-      manager.registerTool(
-        {
-          name: tool.name,
-          execute: tool.execute,
-          naturalLanguageProperties: {
-            title: tool.title,
-            description: tool.description,
-            inputSchema: tool.inputSchema,
-            outputSchema: tool.outputSchema,
-            annotations: { readOnlyHint: true }
-          }
-        },
-        { signal: controller.signal }
-      )
-    )
-  );
+  const registration = Promise.allSettled(definitions.map((definition) => {
+    if (api === modelContext) {
+      return api.registerTool({
+        name: definition.name,
+        description: definition.description,
+        inputSchema: definition.inputSchema,
+        outputSchema: definition.outputSchema,
+        annotations: { readOnlyHint: true },
+        execute: definition.execute
+      }, { signal });
+    }
+    return api.registerTool({
+      name: definition.name,
+      execute: definition.execute,
+      naturalLanguageProperties: {
+        title: definition.title,
+        description: definition.description,
+        inputSchema: definition.inputSchema,
+        outputSchema: definition.outputSchema,
+        annotations: { readOnlyHint: true }
+      }
+    }, { signal });
+  }));
 
-  manager.waitForToolsUntil?.(registration);
+  api.waitForToolsUntil?.(registration);
   window.addEventListener("pagehide", () => controller.abort(), { once: true });
 })();
