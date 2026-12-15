@@ -290,3 +290,56 @@ if (year) year.textContent = String(new Date().getFullYear());
   api.waitForToolsUntil?.(registration);
   window.addEventListener("pagehide", () => controller.abort(), { once: true });
 })();
+
+
+// Local-only HTTP response-header presence checker. It never performs network requests.
+(() => {
+  const input = document.querySelector("#headers-input");
+  const analyze = document.querySelector("#analyze-headers");
+  const reset = document.querySelector("#reset-headers");
+  const results = document.querySelector("#audit-results");
+  const summary = document.querySelector("#audit-summary");
+  if (!input || !analyze || !reset || !results || !summary) return;
+
+  const example = input.value;
+  const checks = [
+    ["Content-Security-Policy", "Reduce el riesgo de ejecución/carga de contenido no esperado."],
+    ["Strict-Transport-Security", "Indica al navegador que use HTTPS para el dominio."],
+    ["X-Content-Type-Options", "Evita la interpretación MIME basada en contenido."],
+    ["Referrer-Policy", "Limita la información enviada en la cabecera Referer."],
+    ["Permissions-Policy", "Controla el acceso a determinadas capacidades del navegador."],
+    ["Cross-Origin-Opener-Policy", "Aísla el contexto de navegación frente a otros orígenes."]
+  ];
+
+  analyze.addEventListener("click", () => {
+    const found = new Set();
+    for (const line of input.value.split(/\r?\n/)) {
+      const match = line.match(/^\s*([!#$%&'*+.^_\x60|~0-9A-Za-z-]+)\s*:/);
+      if (match) found.add(match[1].toLowerCase());
+    }
+    const present = checks.filter(([name]) => found.has(name.toLowerCase())).length;
+    results.replaceChildren();
+    for (const [name, description] of checks) {
+      const exists = found.has(name.toLowerCase());
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      const state = document.createElement("strong");
+      label.textContent = name + " — " + description;
+      state.textContent = exists ? "PRESENTE" : "NO DETECTADA";
+      state.className = exists ? "audit-present" : "audit-missing";
+      item.append(label, state);
+      results.append(item);
+    }
+    summary.textContent = present + "/" + checks.length + " detectadas";
+  });
+
+  reset.addEventListener("click", () => {
+    input.value = example;
+    results.replaceChildren();
+    const item = document.createElement("li");
+    item.className = "audit-placeholder";
+    item.textContent = "Ejemplo restaurado. Pulsa «Analizar cabeceras» para obtener el resultado.";
+    results.append(item);
+    summary.textContent = "Pendiente de análisis";
+  });
+})();
