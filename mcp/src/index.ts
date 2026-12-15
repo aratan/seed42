@@ -202,11 +202,125 @@ function createServer() {
   return server;
 }
 
+
+// --- Udemy courses (tarjetas informativas, sin iframe) ---------------------
+// Udemy bloquea incrustar sus páginas/vídeos (X-Frame-Options), así que la
+// web solo muestra tarjetas y redirige a Udemy. Este endpoint hace de proxy
+// servidor (sin CORS en el navegador) y cachea 12 h para no agotar la API.
+interface Env {
+  UDEMY_API_TOKEN?: string;
+}
+
+const UDEMY_CACHE_SECONDS = 12 * 60 * 60; // 12 h
+const UDEMY_ALLOWED_ORIGINS = new Set([
+  "https://seed42.uk",
+  "https://www.seed42.uk"
+]);
+
+// Respaldo si falta el secreto UDEMY_API_TOKEN o la API falla: cursos
+// conocidos del instructor. Sin precio/valoración inventados.
+const UDEMY_FALLBACK_COURSES = [
+  "SOC open source con IA local: Wazuh, Suricata y Ollama",
+  "IA y Computación Cuántica de cero a experto",
+  "CI CD con GitDock",
+  "OpenSimunator",
+  "AAN stream desde cero"
+].map((title) => ({
+  title,
+  url: "https://www.udemy.com/courses/search/?q=" + encodeURIComponent(title),
+  image: "",
+  price: "",
+  rating: null as number | null
+}));
+
+function udemyCorsHeaders(request: Request): HeadersInit {
+  const origin = request.headers.get("Origin") ?? "";
+  return {
+    "Access-Control-Allow-Origin": UDEMY_ALLOWED_ORIGINS.has(origin) ? origin : "https://seed42.uk",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Vary": "Origin"
+  };
+}
+
+function udemyJson(request: Request, body: unknown, cacheSeconds: number): Response {
+  return Response.json(body, {
+    headers: {
+      ...udemyCorsHeaders(request),
+      "Cache-Control": `public, max-age=${cacheSeconds}`
+    }
+  });
+}
+
+async function fetchUdemyCourses(env: Env) {
+  if (!env.UDEMY_API_TOKEN) {
+    return { source: "fallback", courses: UDEMY_FALLBACK_COURSES };
+  }
+  const api = new URL("https://www.udemy.com/instructor-api/v1/taught-courses/");
+  api.searchParams.set(
+    "fields[course]",
+    "title,url,image_480x270,price,avg_rating,is_published"
+  );
+  api.searchParams.set("page_size", "50");
+  const response = await fetch(api, {
+    headers: {
+      Authorization: `Bearer ${env.UDEMY_API_TOKEN}`,
+      Accept: "application/json"
+    }
+  });
+  if (!response.ok) throw new Error(`Udemy respondió HTTP ${response.status}`);
+  const data: any = await response.json();
+  const results = Array.isArray(data?.results) ? data.results : [];
+  const courses = results
+    .filter((course: any) => course?.is_published !== false && course?.title)
+    .map((course: any) => ({
+      title: String(course.title),
+      url: String(course.url ?? "").startsWith("http")
+        ? String(course.url)
+        : "https://www.udemy.com" + String(course.url ?? ""),
+      image: String(course.image_480x270 ?? ""),
+      price: String(course.price ?? ""),
+      rating: typeof course.avg_rating === "number" ? course.avg_rating : null
+    }));
+  return { source: "udemy-instructor-api", courses };
+}
+
+async function handleUdemyCourses(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: udemyCorsHeaders(request) });
+  }
+  if (request.method !== "GET") {
+    return udemyJson(request, { error: "Método no permitido" }, 0);
+  }
+  // Cache API de Cloudflare: una sola llamada a Udemy cada 12 h.
+  const cache = (caches as unknown as { default: Cache }).default;
+  const cacheKey = new Request("https://sc256-mcp.victor-arbiol.workers.dev/udemy-courses");
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    const body = await cached.json();
+    return udemyJson(request, body, UDEMY_CACHE_SECONDS);
+  }
+  let payload: { source: string; courses: unknown[] };
+  try {
+    payload = await fetchUdemyCourses(env);
+  } catch {
+    payload = { source: "fallback", courses: UDEMY_FALLBACK_COURSES };
+  }
+  const body = { ...payload, updatedAt: new Date().toISOString() };
+  const toCache = Response.json(body, {
+    headers: { "Cache-Control": `public, max-age=${UDEMY_CACHE_SECONDS}` }
+  });
+  ctx.waitUntil(cache.put(cacheKey, toCache));
+  return udemyJson(request, body, UDEMY_CACHE_SECONDS);
+}
+
 const handler = createMcpHandler(createServer);
 
 export default {
-  fetch(request: Request, env: unknown, ctx: ExecutionContext) {
+  fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(request.url);
+    if (url.pathname === "/udemy-courses") {
+      return handleUdemyCourses(request, env, ctx);
+    }
     if (url.pathname === "/health") {
       return Response.json({
         service: "SC256 MCP",
