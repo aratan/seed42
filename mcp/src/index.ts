@@ -1,4 +1,5 @@
-import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
+import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import appHtml from "../mcp-app.html";
 
@@ -215,35 +216,6 @@ export default {
         access: "read-only"
       });
     }
-    const hostname = url.hostname.toLowerCase();
-    const localHost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
-    const workerHost = hostname.startsWith("sc256-mcp.") && hostname.endsWith(".workers.dev");
-    const hostHeader = request.headers.get("host");
-    if ((!localHost && !workerHost) || (hostHeader && hostHeader.toLowerCase() !== url.host.toLowerCase())) {
-      return new Response("Invalid Host header", { status: 421 });
-    }
-
-    const origin = request.headers.get("origin");
-    if (origin) {
-      let parsedOrigin: URL;
-      try {
-        parsedOrigin = new URL(origin);
-      } catch {
-        return new Response("Invalid Origin header", { status: 403 });
-      }
-      const localOrigin = parsedOrigin.protocol === "http:" &&
-        (parsedOrigin.hostname === "localhost" || parsedOrigin.hostname === "127.0.0.1" || parsedOrigin.hostname === "::1");
-      const trustedOrigins = new Set([
-        "https://chatgpt.com",
-        "https://chat.openai.com",
-        "https://claude.ai",
-        "https://claude.com"
-      ]);
-      if (!localOrigin && !trustedOrigins.has(parsedOrigin.origin)) {
-        return new Response("Origin not allowed", { status: 403 });
-      }
-    }
-
-    return handler.fetch(request);
+    return handler(request, env, ctx);
   }
 };
