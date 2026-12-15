@@ -201,11 +201,11 @@ if (year) year.textContent = String(new Date().getFullYear());
         if (response.ok) readme = await response.text();
         const demonstrations = [];
         if (project.homepage) demonstrations.push({ name: "Web / demo del proyecto", url: project.homepage });
-        const markdownLinks = [...readme.matchAll(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)/g)];
+        const markdownLinks = [...readme.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)];
         for (const match of markdownLinks) {
           const label = match[1].trim();
           const url = match[2].replace(/&amp;/g, "&");
-          if (/demo|live|play|preview|video|youtube|youtu\\.be|pages\\.dev|github\\.io/i.test(label + " " + url) &&
+          if (/demo|live|play|preview|video|youtube|youtu\.be|pages\.dev|github\.io/i.test(label + " " + url) &&
               !demonstrations.some((item) => item.url === url)) {
             demonstrations.push({ name: label || "Demostración", url });
           }
