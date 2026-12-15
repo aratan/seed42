@@ -116,3 +116,20 @@ h1{font-size:clamp(64px,8vw,104px);line-height:.98;letter-spacing:-.085em;font-w
 #audit-results .audit-missing{color:var(--red)}
 #audit-results .audit-placeholder{display:block;color:#74838f;line-height:1.8}
 @media(max-width:700px){.lab-heading{display:block}.lab-heading>p{margin-top:16px}.header-audit{grid-template-columns:1fr}.audit-input{border-right:0;border-bottom:1px solid var(--line)}.audit-output-head{flex-wrap:wrap}}
+
+
+/* Automatically synchronized YouTube uploads */
+.youtube-feed{border-top:1px solid var(--line-soft)}
+.feed-heading{display:flex;align-items:end;justify-content:space-between;gap:25px;margin:27px 0 25px}
+.feed-heading h2{font-size:clamp(35px,4.5vw,53px);line-height:1.08;letter-spacing:-.07em;margin:0}
+.feed-heading>a{color:#aebac4;font:8px var(--mono);letter-spacing:.1em}
+.feed-heading>a:hover{color:var(--red)}
+.feed-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.feed-card{display:flex;flex-direction:column;min-width:0;padding:12px;border:1px solid #293844;background:#0d141c;transition:border-color .2s,transform .2s}
+.feed-card:hover{border-color:#8e3b48;transform:translateY(-3px)}
+.feed-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#070c12;margin-bottom:13px}
+.feed-card>span{color:#82919d;font:8px var(--mono);letter-spacing:.08em}
+.feed-card strong{display:block;min-height:44px;margin:9px 0 13px;color:#e0e6eb;font-size:12px;line-height:1.55}
+.feed-card small{margin-top:auto;color:var(--cyan);font:8px var(--mono);letter-spacing:.09em}
+.feed-status{grid-column:1/-1;margin:0;padding:22px;border:1px dashed #354450;color:var(--muted);font-size:11px;line-height:1.8}
+@media(max-width:700px){.feed-heading{align-items:start;flex-direction:column}.feed-grid{grid-template-columns:1fr}.feed-card{display:grid;grid-template-columns:112px 1fr;gap:4px 13px;align-items:start}.feed-card img{grid-row:1/4;width:112px;height:68px;margin:0}.feed-card>span,.feed-card strong,.feed-card small{grid-column:2}.feed-card strong{min-height:0;margin:3px 0 5px}}
