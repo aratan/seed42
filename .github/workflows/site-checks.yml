@@ -1,0 +1,99 @@
+name: SC256 static site checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check JavaScript syntax
+        run: node --check app.js
+
+      - name: Validate HTML structure, local assets and sitemap
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlparse
+          import json
+          import re
+          import xml.etree.ElementTree as ET
+
+          class StructureCheck(HTMLParser):
+              void = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+              def __init__(self):
+                  super().__init__()
+                  self.stack = []
+                  self.errors = []
+                  self.assets = []
+                  self.json_ld = []
+                  self.in_json_ld = False
+                  self.json_ld_buffer = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag not in self.void:
+                      self.stack.append(tag)
+                  for key in ("src", "href"):
+                      value = attrs.get(key, "")
+                      if value.startswith("/") and not value.startswith("//"):
+                          self.assets.append(value.split("#", 1)[0].split("?", 1)[0])
+                  if tag == "script" and attrs.get("type") == "application/ld+json":
+                      self.in_json_ld = True
+                      self.json_ld_buffer = []
+              def handle_startendtag(self, tag, attrs):
+                  self.handle_starttag(tag, attrs)
+                  if tag not in self.void:
+                      self.handle_endtag(tag)
+              def handle_endtag(self, tag):
+                  if tag in self.void:
+                      return
+                  if not self.stack or self.stack[-1] != tag:
+                      self.errors.append(f"Unexpected closing tag: </{tag}>; stack={self.stack[-5:]}")
+                      return
+                  self.stack.pop()
+                  if tag == "script" and self.in_json_ld:
+                      self.json_ld.append("".join(self.json_ld_buffer))
+                      self.in_json_ld = False
+              def handle_data(self, data):
+                  if self.in_json_ld:
+                      self.json_ld_buffer.append(data)
+
+          source = Path("index.html").read_text(encoding="utf-8")
+          parser = StructureCheck()
+          parser.feed(source)
+          parser.close()
+          if parser.errors:
+              raise SystemExit("\\n".join(parser.errors))
+          if parser.stack:
+              raise SystemExit(f"Unclosed HTML tags: {parser.stack}")
+
+          for asset in parser.assets:
+              path = Path(asset.lstrip("/"))
+              if not path.exists():
+                  raise SystemExit(f"Missing local asset: {asset}")
+
+          for payload in parser.json_ld:
+              json.loads(payload)
+
+          ET.parse("sitemap.xml")
+          robots = Path("robots.txt").read_text(encoding="utf-8")
+          if "Sitemap: https://seed42.uk/sitemap.xml" not in robots:
+              raise SystemExit("robots.txt does not reference sitemap.xml")
+
+          required = ["id=\\"investigaciones\\"", "id=\\"proyectos\\"", "id=\\"laboratorio\\"", "id=\\"agentes\\""]
+          for marker in required:
+              if marker not in source:
+                  raise SystemExit(f"Missing expected section: {marker}")
+
+          print("Static site checks passed.")
+          PY
