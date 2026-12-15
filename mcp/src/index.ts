@@ -90,7 +90,7 @@ async function readProject(entry: ProjectEntry) {
     open_issues: metadata.open_issues_count ?? 0,
     license: metadata.license?.spdx_id ?? "No especificada",
     topics: Array.isArray(metadata.topics) ? metadata.topics : [],
-    homepage: metadata.homepage ?? "",
+    homepage: typeof metadata.homepage === "string" && metadata.homepage.startsWith("https://") ? metadata.homepage : "",
     default_branch: metadata.default_branch ?? "main",
     repository_state: metadata.archived ? "archived" : "active"
   };
