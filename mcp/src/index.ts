@@ -1,5 +1,4 @@
-import { createMcpHandler } from "agents/mcp/server";
-import { McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import {
   registerAppResource,
   registerAppTool,
