@@ -24,9 +24,7 @@ jobs:
           python - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
-          from urllib.parse import urlparse
           import json
-          import re
           import xml.etree.ElementTree as ET
 
           class StructureCheck(HTMLParser):
@@ -73,7 +71,7 @@ jobs:
           parser.feed(source)
           parser.close()
           if parser.errors:
-              raise SystemExit("\\n".join(parser.errors))
+              raise SystemExit("\n".join(parser.errors))
           if parser.stack:
               raise SystemExit(f"Unclosed HTML tags: {parser.stack}")
 
@@ -90,7 +88,7 @@ jobs:
           if "Sitemap: https://seed42.uk/sitemap.xml" not in robots:
               raise SystemExit("robots.txt does not reference sitemap.xml")
 
-          required = ["id=\\"investigaciones\\"", "id=\\"proyectos\\"", "id=\\"laboratorio\\"", "id=\\"agentes\\""]
+          required = ['id="investigaciones"', 'id="proyectos"', 'id="laboratorio"', 'id="agentes"']
           for marker in required:
               if marker not in source:
                   raise SystemExit(f"Missing expected section: {marker}")
