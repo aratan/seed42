@@ -35,7 +35,13 @@ const PROJECTS = [
 
 type ProjectEntry = (typeof PROJECTS)[number];
 
+const responseCache = new Map<string, { expiresAt: number; body: any }>();
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
 async function githubJson(url: string): Promise<any> {
+  const cached = responseCache.get(url);
+  if (cached && cached.expiresAt > Date.now()) return cached.body;
+
   const response = await fetch(url, {
     headers: {
       Accept: "application/vnd.github+json",
@@ -48,7 +54,21 @@ async function githubJson(url: string): Promise<any> {
   if (!response.ok) {
     throw new Error(`GitHub respondió con HTTP ${response.status}.`);
   }
-  return response.json();
+  const body = await response.json();
+  responseCache.set(url, { expiresAt: Date.now() + CACHE_TTL_MS, body });
+  return body;
+}
+
+async function githubText(url: string): Promise<string> {
+  const cacheKey = `text:${url}`;
+  const cached = responseCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return String(cached.body);
+
+  const response = await fetch(url);
+  if (!response.ok) return "";
+  const body = await response.text();
+  responseCache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, body });
+  return body;
 }
 
 async function readProject(entry: ProjectEntry) {
@@ -140,8 +160,7 @@ function createServer() {
       if (!entry) throw new Error("Proyecto fuera del catálogo permitido.");
       const project = await readProject(entry);
       const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${encodeURIComponent(slug)}/${encodeURIComponent(project.default_branch)}/README.md`;
-      const readmeResponse = await fetch(rawUrl);
-      const readme = readmeResponse.ok ? await readmeResponse.text() : "";
+      const readme = await githubText(rawUrl);
       const demonstrations: Array<{ name: string; url: string }> = [];
       if (project.homepage) demonstrations.push({ name: "Web / demo del proyecto", url: project.homepage });
       for (const match of readme.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)) {
