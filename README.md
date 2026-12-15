@@ -10,9 +10,10 @@ El sitio se sirve desde GitHub Pages con dominio personalizado `seed42.uk`. No r
 
 - `index.html`: contenido, metadatos SEO y datos estructurados.
 - `styles.css`: estilos responsive y accesibilidad de movimiento reducido.
-- `app.js`: navegación móvil, catálogo interactivo y herramientas WebMCP de solo lectura.
+- `app.js`: navegación móvil, catálogo interactivo, mini auditoría local de cabeceras HTTP y herramientas WebMCP de solo lectura.
 - `favicon.png`: icono de SC256.
 - `robots.txt` y `sitemap.xml`: directivas básicas para buscadores.
+- `docs/ESTRATEGIA-YOUTUBE.md`: líneas editoriales y proceso de reutilización de cada investigación.
 - `mcp/`: servidor MCP remoto y MCP Apps, con despliegue separado en Cloudflare Workers.
 
 ## Privacidad y seguridad
