@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SC256 · Project Explorer</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090d12;--panel:#111923;--line:#293744;--text:#edf2f6;--muted:#91a0ad;--red:#f04452;--cyan:#68d6d2;font:14px/1.5 system-ui,sans-serif}
+    *{box-sizing:border-box}body{margin:0;padding:20px;background:var(--bg);color:var(--text)}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}
+    .brand{font:700 12px ui-monospace,monospace;letter-spacing:.14em}.brand b{color:var(--red)}
+    .status{font:10px ui-monospace,monospace;color:var(--cyan)}
+    h1{font-size:clamp(23px,5vw,32px);line-height:1.1;letter-spacing:-.05em;margin:22px 0 6px}
+    .sub{color:var(--muted);font-size:12px;margin:0 0 18px}
+    input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:7px;background:#0d141c;color:var(--text);font:inherit;outline:none}
+    input:focus{border-color:var(--cyan)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px}
+    .project{padding:15px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
+    .project h2{font-size:15px;margin:0 0 5px}.project p{font-size:12px;color:var(--muted);min-height:38px;margin:0 0 12px}
+    .meta{display:flex;gap:12px;flex-wrap:wrap;font:10px ui-monospace,monospace;color:#aab8c3}
+    .actions{display:flex;gap:8px;margin-top:14px;align-items:center}
+    button,.link{border:1px solid #465563;border-radius:5px;padding:8px 10px;background:#17232e;color:var(--text);font:11px ui-monospace,monospace;cursor:pointer;text-decoration:none}
+    button:hover,.link:hover{border-color:var(--red)}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+    .detail{margin-top:14px;padding:15px;border:1px solid #60404a;border-radius:8px;background:#17141a;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+    .detail h2{margin:0 0 10px;font-size:16px}.detail a{color:var(--cyan)}
+    .foot{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font:10px ui-monospace,monospace;color:var(--muted)}
+    .error{color:#ff8790}.empty{color:var(--muted);font-size:12px;padding:18px 0}
+  </style>
+</head>
+<body>
+  <header class="top"><div class="brand">SC256 <b>/</b> INTEL LAB</div><div class="status" id="status">CONECTANDO AL HOST…</div></header>
+  <main>
+    <h1>Project Explorer</h1>
+    <p class="sub">Catálogo curado de repositorios públicos · datos consultados en GitHub · solo lectura.</p>
+    <input id="search" type="search" placeholder="Buscar Rust, Go, IA, NLP…" aria-label="Buscar proyectos">
+    <div id="projects" class="grid"><p class="empty">Esperando los datos del servidor MCP…</p></div>
+    <section id="detail" class="detail" hidden></section>
+  </main>
+  <footer class="foot">SC256 MCP · STREAMABLE HTTP · READ ONLY · NO GITHUB TOKEN</footer>
+  <script type="module">
+    import { App } from "https://esm.sh/@modelcontextprotocol/ext-apps@1.1.2";
+    const app = new App({ name: "SC256 Project Explorer", version: "0.1.0" });
+    const status = document.querySelector("#status");
+    const list = document.querySelector("#projects");
+    const search = document.querySelector("#search");
+    const detail = document.querySelector("#detail");
+    let projects = [];
+
+    function showProjects() {
+      const term = search.value.trim().toLowerCase();
+      const matches = projects.filter((p) =>
+        [p.name,p.slug,p.description,p.focus,p.language,...(p.topics||[])].join(" ").toLowerCase().includes(term)
+      );
+      list.replaceChildren();
+      if (!matches.length) {
+        const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "No hay proyectos que coincidan."; list.append(empty); return;
+      }
+      for (const project of matches) {
+        const card = document.createElement("article"); card.className = "project";
+        const heading = document.createElement("h2"); heading.textContent = project.name;
+        const description = document.createElement("p"); description.textContent = project.focus || project.description;
+        const meta = document.createElement("div"); meta.className = "meta";
+        for (const value of [project.language || "Sin lenguaje", "★ " + project.stars, "⑂ " + project.forks]) {
+          const item = document.createElement("span"); item.textContent = value; meta.append(item);
+        }
+        const actions = document.createElement("div"); actions.className = "actions";
+        const inspect = document.createElement("button"); inspect.textContent = "Ver ficha";
+        inspect.addEventListener("click", () => loadDetail(project.slug));
+        const repo = document.createElement("a"); repo.className = "link"; repo.href = project.url; repo.target = "_blank"; repo.rel = "noopener noreferrer"; repo.textContent = "GitHub ↗";
+        actions.append(inspect, repo); card.append(heading, description, meta, actions); list.append(card);
+      }
+    }
+
+    async function loadDetail(slug) {
+      detail.hidden = false; detail.textContent = "Consultando README y metadatos…";
+      try {
+        const result = await app.callServerTool({ name: "get-sc256-project", arguments: { slug } });
+        const raw = result.content?.find((item) => item.type === "text")?.text || "{}";
+        const data = JSON.parse(raw);
+        detail.replaceChildren();
+        const title = document.createElement("h2"); title.textContent = data.project?.name || slug; detail.append(title);
+        const summary = document.createElement("p"); summary.textContent = data.project?.description || ""; detail.append(summary);
+        const readme = document.createElement("p"); readme.textContent = data.readme_excerpt || ""; detail.append(readme);
+        const link = document.createElement("a"); link.href = data.readme_url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Abrir README ↗"; detail.append(link);
+        if (data.demonstrations?.length) {
+          const demos = document.createElement("div");
+          for (const demo of data.demonstrations) {
+            const p = document.createElement("p"); const a = document.createElement("a");
+            a.href = demo.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = demo.name + " ↗";
+            p.append(a); demos.append(p);
+          }
+          detail.append(demos);
+        }
+      } catch (error) {
+        detail.textContent = "No se pudo consultar la ficha: " + (error?.message || String(error));
+        detail.classList.add("error");
+      }
+    }
+
+    app.ontoolresult = (result) => {
+      try {
+        const raw = result.content?.find((item) => item.type === "text")?.text || "{}";
+        const data = JSON.parse(raw);
+        projects = data.projects || [];
+        showProjects();
+        status.textContent = projects.length + " PROYECTOS · CONECTADO";
+      } catch {
+        status.textContent = "ERROR AL LEER DATOS";
+        list.textContent = "El servidor devolvió una respuesta no válida.";
+      }
+    };
+    search.addEventListener("input", showProjects);
+    app.onerror = (error) => { status.textContent = "ERROR DE CONEXIÓN"; console.error(error); };
+    app.connect().catch((error) => { status.textContent = "NO SE PUDO CONECTAR"; console.error(error); });
+  </script>
+</body>
+</html>
