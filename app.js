@@ -55,9 +55,13 @@ if (year) year.textContent = String(new Date().getFullYear());
       updated_at: { type: "string" },
       license: { type: "string" },
       topics: { type: "array", items: { type: "string" } },
-      default_branch: { type: "string" }
+      default_branch: { type: "string" },
+      pushed_at: { type: "string" },
+      open_issues: { type: "integer" },
+      homepage: { type: "string" },
+      repository_state: { type: "string", enum: ["active", "archived"] }
     },
-    required: ["slug", "name", "description", "focus", "url", "language", "stars", "forks", "updated_at", "license", "topics", "default_branch"],
+    required: ["slug", "name", "description", "focus", "url", "language", "stars", "forks", "updated_at", "license", "topics", "default_branch", "pushed_at", "open_issues", "homepage", "repository_state"],
     additionalProperties: false
   };
 
@@ -95,7 +99,11 @@ if (year) year.textContent = String(new Date().getFullYear());
       updated_at: metadata.updated_at || "",
       license: metadata.license?.spdx_id || "No especificada",
       topics: Array.isArray(metadata.topics) ? metadata.topics : [],
-      default_branch: metadata.default_branch || "main"
+      default_branch: metadata.default_branch || "main",
+      pushed_at: metadata.pushed_at || "",
+      open_issues: metadata.open_issues_count || 0,
+      homepage: metadata.homepage || "",
+      repository_state: metadata.archived ? "archived" : "active"
     };
   }
 
@@ -168,9 +176,18 @@ if (year) year.textContent = String(new Date().getFullYear());
         properties: {
           project: projectSchema,
           readme_excerpt: { type: "string" },
-          readme_url: { type: "string" }
+          readme_url: { type: "string" },
+          demonstrations: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { name: { type: "string" }, url: { type: "string" } },
+              required: ["name", "url"],
+              additionalProperties: false
+            }
+          }
         },
-        required: ["project", "readme_excerpt", "readme_url"],
+        required: ["project", "readme_excerpt", "readme_url", "demonstrations"],
         additionalProperties: false
       },
       execute: async ({ slug }, context = {}) => {
@@ -181,11 +198,24 @@ if (year) year.textContent = String(new Date().getFullYear());
           encodeURIComponent(selected.slug) + "/" + encodeURIComponent(project.default_branch) + "/README.md";
         const response = await fetch(rawUrl, { signal: context.signal || signal });
         let readme = "";
-        if (response.ok) readme = (await response.text()).slice(0, 1800);
+        if (response.ok) readme = await response.text();
+        const demonstrations = [];
+        if (project.homepage) demonstrations.push({ name: "Web / demo del proyecto", url: project.homepage });
+        const markdownLinks = [...readme.matchAll(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)/g)];
+        for (const match of markdownLinks) {
+          const label = match[1].trim();
+          const url = match[2].replace(/&amp;/g, "&");
+          if (/demo|live|play|preview|video|youtube|youtu\\.be|pages\\.dev|github\\.io/i.test(label + " " + url) &&
+              !demonstrations.some((item) => item.url === url)) {
+            demonstrations.push({ name: label || "Demostración", url });
+          }
+          if (demonstrations.length >= 8) break;
+        }
         return {
           project,
-          readme_excerpt: readme || "No se ha podido obtener el README público.",
-          readme_url: "https://github.com/" + OWNER + "/" + selected.slug + "#readme"
+          readme_excerpt: readme.slice(0, 1800) || "No se ha podido obtener el README público.",
+          readme_url: "https://github.com/" + OWNER + "/" + selected.slug + "#readme",
+          demonstrations
         };
       }
     }
