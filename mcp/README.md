@@ -75,3 +75,14 @@ El código no requiere servicios de IA ni bases de datos. El plan gratuito de Wo
 - El servidor anuncia tres herramientas de solo lectura y transporte Streamable HTTP.
 - Para validar una integración cliente completa, conecta un cliente MCP a la URL `/mcp` y prueba listado, búsqueda, ficha y apertura de la MCP App.
 - No se deben añadir repositorios privados, credenciales, herramientas de escritura ni ejecución de código sin rediseñar antes los límites de seguridad.
+
+## Cursos de Udemy en seed42.uk
+
+`GET /udemy-courses` devuelve las tarjetas de cursos para la web (sin iframe:
+Udemy lo bloquea con X-Frame-Options; la tarjeta enlaza fuera). Cachea la
+respuesta 12 h con la Cache API y solo permite CORS desde seed42.uk.
+
+Para datos reales (precio y valoración) crea el secreto en Cloudflare
+(Workers → sc256-mcp → Settings → Variables and Secrets, o
+`npx wrangler secret put UDEMY_API_TOKEN`) con el token de la Udemy
+Instructor API. Sin el secreto devuelve la lista estática de respaldo.
