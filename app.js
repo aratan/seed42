@@ -21,6 +21,48 @@ if (menuButton && navigation) {
 const year = document.querySelector("#year");
 if (year) year.textContent = String(new Date().getFullYear());
 
+// Accessible, client-side search and filters for the public project catalogue.
+(() => {
+  const grid = document.querySelector("#project-grid");
+  const search = document.querySelector("#project-search");
+  const filters = [...document.querySelectorAll(".filter-chip")];
+  const count = document.querySelector("#project-count");
+  const empty = document.querySelector("#project-empty");
+  if (!grid || !search || !count || !empty || !filters.length) return;
+
+  const cards = [...grid.querySelectorAll(".project-card")];
+  let activeFilter = "all";
+
+  function updateProjects() {
+    const term = search.value.trim().toLocaleLowerCase("es");
+    let visible = 0;
+    for (const card of cards) {
+      const matchesFilter = activeFilter === "all" || card.dataset.category === activeFilter;
+      const matchesSearch = !term || (card.dataset.search + " " + card.textContent).toLocaleLowerCase("es").includes(term);
+      const show = matchesFilter && matchesSearch;
+      card.hidden = !show;
+      if (show) visible += 1;
+    }
+    count.textContent = visible + (visible === 1 ? " proyecto" : " proyectos");
+    empty.hidden = visible !== 0;
+  }
+
+  search.addEventListener("input", updateProjects);
+  for (const button of filters) {
+    button.addEventListener("click", () => {
+      activeFilter = button.dataset.filter || "all";
+      for (const candidate of filters) {
+        const selected = candidate === button;
+        candidate.classList.toggle("is-active", selected);
+        candidate.setAttribute("aria-pressed", String(selected));
+      }
+      updateProjects();
+    });
+  }
+  updateProjects();
+})();
+
+
 
 
 // WebMCP: live, read-only catalogue of selected public GitHub projects.
@@ -247,4 +289,129 @@ if (year) year.textContent = String(new Date().getFullYear());
 
   api.waitForToolsUntil?.(registration);
   window.addEventListener("pagehide", () => controller.abort(), { once: true });
+})();
+
+
+// Local-only HTTP response-header presence checker. It never performs network requests.
+(() => {
+  const input = document.querySelector("#headers-input");
+  const analyze = document.querySelector("#analyze-headers");
+  const reset = document.querySelector("#reset-headers");
+  const results = document.querySelector("#audit-results");
+  const summary = document.querySelector("#audit-summary");
+  if (!input || !analyze || !reset || !results || !summary) return;
+
+  const example = input.value;
+  const checks = [
+    ["Content-Security-Policy", "Reduce el riesgo de ejecución/carga de contenido no esperado."],
+    ["Strict-Transport-Security", "Indica al navegador que use HTTPS para el dominio."],
+    ["X-Content-Type-Options", "Evita la interpretación MIME basada en contenido."],
+    ["Referrer-Policy", "Limita la información enviada en la cabecera Referer."],
+    ["Permissions-Policy", "Controla el acceso a determinadas capacidades del navegador."],
+    ["Cross-Origin-Opener-Policy", "Aísla el contexto de navegación frente a otros orígenes."]
+  ];
+
+  analyze.addEventListener("click", () => {
+    const found = new Set();
+    for (const line of input.value.split(/\r?\n/)) {
+      const match = line.match(/^\s*([!#$%&'*+.^_\x60|~0-9A-Za-z-]+)\s*:/);
+      if (match) found.add(match[1].toLowerCase());
+    }
+    const present = checks.filter(([name]) => found.has(name.toLowerCase())).length;
+    results.replaceChildren();
+    for (const [name, description] of checks) {
+      const exists = found.has(name.toLowerCase());
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      const state = document.createElement("strong");
+      label.textContent = name + " — " + description;
+      state.textContent = exists ? "PRESENTE" : "NO DETECTADA";
+      state.className = exists ? "audit-present" : "audit-missing";
+      item.append(label, state);
+      results.append(item);
+    }
+    summary.textContent = present + "/" + checks.length + " detectadas";
+  });
+
+  reset.addEventListener("click", () => {
+    input.value = example;
+    results.replaceChildren();
+    const item = document.createElement("li");
+    item.className = "audit-placeholder";
+    item.textContent = "Ejemplo restaurado. Pulsa «Analizar cabeceras» para obtener el resultado.";
+    results.append(item);
+    summary.textContent = "Pendiente de análisis";
+  });
+})();
+
+
+// Latest public YouTube uploads, synchronized server-side from the channel's official Atom feed.
+(() => {
+  const container = document.querySelector("#youtube-feed");
+  const updated = document.querySelector("#youtube-feed-updated");
+  if (!container) return;
+
+  const renderStatus = (message) => {
+    const status = document.createElement("p");
+    status.className = "feed-status";
+    status.textContent = message;
+    container.replaceChildren(status);
+    container.setAttribute("aria-busy", "false");
+  };
+
+  fetch("/videos.json", { headers: { Accept: "application/json" }, cache: "no-cache" })
+    .then((response) => {
+      if (!response.ok) throw new Error("Feed no disponible");
+      return response.json();
+    })
+    .then((payload) => {
+      if (!payload || !Array.isArray(payload.videos) || payload.videos.length === 0) {
+        renderStatus("Todavía no hay publicaciones sincronizadas. Puedes consultar el canal directamente.");
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      for (const video of payload.videos.slice(0, 6)) {
+        if (!/^[A-Za-z0-9_-]{11}$/.test(video.videoId || "")) continue;
+        const card = document.createElement("a");
+        card.className = "feed-card";
+        card.href = "https://www.youtube.com/watch?v=" + video.videoId;
+        card.target = "_blank";
+        card.rel = "noopener noreferrer";
+
+        const thumbnail = document.createElement("img");
+        thumbnail.src = "https://i.ytimg.com/vi/" + video.videoId + "/mqdefault.jpg";
+        thumbnail.alt = "";
+        thumbnail.loading = "lazy";
+        thumbnail.width = 320;
+        thumbnail.height = 180;
+
+        const title = document.createElement("strong");
+        title.textContent = String(video.title || "Vídeo de SC256");
+        const date = document.createElement("span");
+        const published = new Date(video.published);
+        date.textContent = Number.isNaN(published.getTime())
+          ? "PUBLICACIÓN SC256"
+          : published.toLocaleDateString("es-ES", { year: "numeric", month: "short", day: "numeric" });
+
+        const action = document.createElement("small");
+        action.textContent = "VER VÍDEO ↗";
+        card.append(thumbnail, date, title, action);
+        fragment.append(card);
+      }
+
+      if (!fragment.childNodes.length) {
+        renderStatus("No se han encontrado publicaciones válidas. Puedes consultar el canal directamente.");
+        return;
+      }
+      container.replaceChildren(fragment);
+      container.setAttribute("aria-busy", "false");
+      if (updated && payload.updatedAt) {
+        const stamp = new Date(payload.updatedAt);
+        if (!Number.isNaN(stamp.getTime())) {
+          updated.textContent = "Feed oficial de YouTube · sincronizado " + stamp.toLocaleString("es-ES") + " · actualización cada seis horas.";
+        }
+      }
+    })
+    .catch(() => renderStatus("No se pudo cargar el feed ahora. El canal sigue disponible desde el enlace superior."));
 })();
