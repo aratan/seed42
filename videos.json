@@ -1,8 +1,14 @@
 {
   "channelId": "UCIehR0_0f5zzffcz93CmuXw",
   "source": "https://www.youtube.com/feeds/videos.xml?channel_id=UCIehR0_0f5zzffcz93CmuXw",
-  "updatedAt": "2026-12-15T09:44:38.240247+00:00",
+  "updatedAt": "2026-12-16T17:22:47.640009+00:00",
   "videos": [
+    {
+      "videoId": "16KJOYtpgdU",
+      "title": "Tu agente de IA puede borrar tus ficheros en 3 segundos",
+      "published": "2026-12-16T08:50:23+00:00",
+      "url": "https://www.youtube.com/watch?v=16KJOYtpgdU"
+    },
     {
       "videoId": "medaKAczmWQ",
       "title": "He montado un SOC en casa con IA y herramientas gratuitas (y detecta ataques reales)",
@@ -32,12 +38,6 @@
       "title": "Un clic y dentro: el fallo 9,8 que toma tu servidor Windows",
       "published": "2026-12-11T16:01:41+00:00",
       "url": "https://www.youtube.com/watch?v=c9rYLkKQ53w"
-    },
-    {
-      "videoId": "uOOyTDa6zzo",
-      "title": "Podcast Sec + IA local: la IA que robó 737.793 tarjetas, ambulancias tumbadas y llaves de HashiCorp",
-      "published": "2026-12-08T11:36:26+00:00",
-      "url": "https://www.youtube.com/watch?v=uOOyTDa6zzo"
     }
   ]
 }
