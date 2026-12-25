@@ -1,8 +1,14 @@
 {
   "channelId": "UCIehR0_0f5zzffcz93CmuXw",
   "source": "https://www.youtube.com/feeds/videos.xml?channel_id=UCIehR0_0f5zzffcz93CmuXw",
-  "updatedAt": "2026-12-24T18:53:22.106640+00:00",
+  "updatedAt": "2026-12-25T18:47:28.575309+00:00",
   "videos": [
+    {
+      "videoId": "8_Kw8_7QKaU",
+      "title": "Una IA local vigila tu red y te avisa al móvil (sin nube)",
+      "published": "2026-12-25T18:00:05+00:00",
+      "url": "https://www.youtube.com/watch?v=8_Kw8_7QKaU"
+    },
     {
       "videoId": "2YGWlzEdWOs",
       "title": "¿Quién está conectado a tu wifi?",
@@ -32,12 +38,6 @@
       "title": "He montado un SOC en casa con IA y herramientas gratuitas (y detecta ataques reales)",
       "published": "2026-12-14T22:55:33+00:00",
       "url": "https://www.youtube.com/watch?v=medaKAczmWQ"
-    },
-    {
-      "videoId": "s9WUS4jRx68",
-      "title": "Podcast Sec + IA local: NemesIIS 9,8, robo de sesión en Teams y brecha de IONOS",
-      "published": "2026-12-11T16:06:11+00:00",
-      "url": "https://www.youtube.com/watch?v=s9WUS4jRx68"
     }
   ]
 }
