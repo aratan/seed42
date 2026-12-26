@@ -113,7 +113,7 @@ if (year) year.textContent = String(new Date().getFullYear());
   const PROJECTS = [
     { slug: "MyGPT", title: "MyGPT", focus: "LLM local desarrollado en Rust, con backend CUDA experimental." },
     { slug: "decisor", title: "decisor", focus: "Cliente Go para obtener probabilidades estructuradas de modelos Ollama locales." },
-    { slug: "company-enrich", title: "company-enrich", focus: "Herramienta CLI para enriquecer dominios y correos corporativos." },
+    { slug: "strata-poly-Lora", title: "Strata Poly-LoRA", focus: "Implementación funcional probada con Qwen4 y varios adaptadores LoRA GGUF compatibles con Qwen4, cargados simultáneamente en STRATA; builds CUDA e HIP." },
     { slug: "nlpyoutubeBot", title: "NLPYouTubeBot", focus: "Bot de Telegram para analizar toxicidad en comentarios de YouTube mediante NLP." }
   ];
   const projectBySlug = new Map(PROJECTS.map((project) => [project.slug.toLowerCase(), project]));
