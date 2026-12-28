@@ -3,6 +3,37 @@
   "updated": "2026-12-28",
   "products": [
     {
+      "id": "checklist-gratis-7-dias",
+      "type": "checklist",
+      "name": "Tu casa segura en 7 días — checklist gratis",
+      "description": "Empieza gratis: una acción al día. CTA único: sigue en Telegram https://t.me/sc256intellab",
+      "price": 0,
+      "currency": "EUR",
+      "stock": "unlimited",
+      "url": "https://aantv.gumroad.com/l/ndmtyl",
+      "source": "gumroad",
+      "tags": [
+        "gratis",
+        "checklist",
+        "seguridad"
+      ]
+    },
+    {
+      "id": "merch-invierno-2026",
+      "type": "merch",
+      "name": "Merch SC256 — Invierno 2026",
+      "description": "Camisetas, tazas, sudadera y bolsa con humor IA/seguridad/programación.",
+      "price": null,
+      "currency": "EUR",
+      "stock": "unlimited",
+      "url": "https://www.latostadora.com/shop/sc256intellab/",
+      "source": "latostadora",
+      "tags": [
+        "merch",
+        "invierno-2026"
+      ]
+    },
+    {
       "id": "pack-hotmart-seguridad-en-casa-2026",
       "type": "ebook",
       "name": "Pack Seguridad en casa en 2026 + CIBERATAQUE!",
