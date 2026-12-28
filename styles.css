@@ -138,3 +138,6 @@ h1{font-size:clamp(64px,8vw,104px);line-height:.98;letter-spacing:-.085em;font-w
 /* Cursos de Udemy (tarjetas, sin iframe) */
 .udemy-courses{border-top:1px solid var(--line-soft)}
 .course-card>span{color:#e8b34b}
+
+/* Productos */
+.products{border-top:1px solid var(--line-soft)}

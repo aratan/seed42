@@ -1,7 +1,73 @@
 {
   "version": "1.0",
-  "updated": "2026-12-15",
+  "updated": "2026-12-28",
   "products": [
+    {
+      "id": "pack-hotmart-seguridad-en-casa-2026",
+      "type": "ebook",
+      "name": "Pack Seguridad en casa en 2026 + CIBERATAQUE!",
+      "description": "Ebook de 15 páginas con capítulo de asistente de seguridad con IA local (strata-poly-Lora + agente-r), juego de cartas y bonus SOC.",
+      "price": 24,
+      "currency": "EUR",
+      "stock": "unlimited",
+      "url": "https://go.hotmart.com/F104354783F",
+      "source": "hotmart",
+      "affiliate_url": "https://seguridad-en-casa-en-2026.kpages.online/afiliados",
+      "affiliate_commission": "40%",
+      "tags": [
+        "seguridad",
+        "ebook",
+        "ia-local",
+        "juego"
+      ]
+    },
+    {
+      "id": "pack-gumroad-seguridad-en-casa-2026",
+      "type": "ebook",
+      "name": "Pack ebook + juego CIBERATAQUE!",
+      "description": "Ebook Seguridad en casa en 2026, juego de cartas y bonus SOC.",
+      "price": 7.99,
+      "currency": "USD",
+      "stock": "unlimited",
+      "url": "https://aantv.gumroad.com/l/ipaig",
+      "source": "gumroad",
+      "tags": [
+        "seguridad",
+        "ebook",
+        "juego"
+      ]
+    },
+    {
+      "id": "ebook-seguridad-en-casa-2026",
+      "type": "ebook",
+      "name": "Seguridad en casa en 2026: qué hacer hoy",
+      "description": "Ebook práctico con comandos y ejemplos, incluido capítulo de IA local.",
+      "price": 4.99,
+      "currency": "USD",
+      "stock": "unlimited",
+      "url": "https://aantv.gumroad.com/l/fdhcu",
+      "source": "gumroad",
+      "tags": [
+        "seguridad",
+        "ebook",
+        "ia-local"
+      ]
+    },
+    {
+      "id": "juego-ciberataque",
+      "type": "game",
+      "name": "CIBERATAQUE! El juego de cartas de seguridad",
+      "description": "Juego de cartas de seguridad para imprimir y jugar.",
+      "price": 4.99,
+      "currency": "USD",
+      "stock": "unlimited",
+      "url": "https://aantv.gumroad.com/l/jgeyqx",
+      "source": "gumroad",
+      "tags": [
+        "seguridad",
+        "juego"
+      ]
+    },
     {
       "id": "course-pentest-basico",
       "type": "course",
