@@ -18,9 +18,9 @@ const PROJECTS = [
     focus: "Cliente Go para obtener probabilidades estructuradas de modelos Ollama locales."
   },
   {
-    slug: "company-enrich",
-    name: "company-enrich",
-    focus: "Herramienta CLI para enriquecer dominios y correos corporativos."
+    slug: "strata-poly-Lora",
+    name: "strata-poly-Lora",
+    focus: "Motor de inferencia LLM local con LoRA compatible con llama.cpp y API local."
   },
   {
     slug: "nlpyoutubeBot",
@@ -157,7 +157,7 @@ function createServer() {
     {
       title: "Consultar ficha de proyecto SC256",
       description: "Obtiene metadatos actuales, README y demostraciones detectables de un repositorio público permitido. Solo lectura.",
-      inputSchema: z.object({ slug: z.enum(["MyGPT", "decisor", "company-enrich", "nlpyoutubeBot"]) }),
+      inputSchema: z.object({ slug: z.enum(["MyGPT", "decisor", "strata-poly-Lora", "nlpyoutubeBot"]) }),
       annotations: { readOnlyHint: true }
     },
     async ({ slug }) => {
