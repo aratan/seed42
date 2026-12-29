@@ -1,8 +1,14 @@
 {
   "channelId": "UCIehR0_0f5zzffcz93CmuXw",
   "source": "https://www.youtube.com/feeds/videos.xml?channel_id=UCIehR0_0f5zzffcz93CmuXw",
-  "updatedAt": "2026-12-28T22:37:48.927978+00:00",
+  "updatedAt": "2026-12-29T20:05:51.074967+00:00",
   "videos": [
+    {
+      "videoId": "K3T6m_by5hQ",
+      "title": "Tu móvil puede estar contando tu vida: 7 permisos que debes apagar hoy",
+      "published": "2026-12-29T18:00:20+00:00",
+      "url": "https://www.youtube.com/watch?v=K3T6m_by5hQ"
+    },
     {
       "videoId": "8_Kw8_7QKaU",
       "title": "Una IA local vigila tu red y te avisa al móvil (sin nube)",
@@ -32,12 +38,6 @@
       "title": "Tu agente de IA puede borrar tus ficheros en 3 segundos",
       "published": "2026-12-16T08:50:23+00:00",
       "url": "https://www.youtube.com/watch?v=16KJOYtpgdU"
-    },
-    {
-      "videoId": "medaKAczmWQ",
-      "title": "He montado un SOC en casa con IA y herramientas gratuitas (y detecta ataques reales)",
-      "published": "2026-12-14T22:55:33+00:00",
-      "url": "https://www.youtube.com/watch?v=medaKAczmWQ"
     }
   ]
 }
