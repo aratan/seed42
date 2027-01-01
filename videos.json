@@ -1,8 +1,20 @@
 {
   "channelId": "UCIehR0_0f5zzffcz93CmuXw",
   "source": "https://www.youtube.com/feeds/videos.xml?channel_id=UCIehR0_0f5zzffcz93CmuXw",
-  "updatedAt": "2026-12-31T19:57:09.804343+00:00",
+  "updatedAt": "2027-01-01T19:58:18.107359+00:00",
   "videos": [
+    {
+      "videoId": "bChNEFKOLc8",
+      "title": "Que un ransomware no te deje sin fotos: copias y claves en 20 minutos",
+      "published": "2027-01-01T18:00:37+00:00",
+      "url": "https://www.youtube.com/watch?v=bChNEFKOLc8"
+    },
+    {
+      "videoId": "QhjOq1_Ffs4",
+      "title": "Navidad hackeada",
+      "published": "2027-01-01T11:00:32+00:00",
+      "url": "https://www.youtube.com/watch?v=QhjOq1_Ffs4"
+    },
     {
       "videoId": "J-tJ5q-ZYDg",
       "title": "Navidad hackeada: tus datos salieron por el proveedor (y qué hacer hoy)",
@@ -26,18 +38,6 @@
       "title": "Una IA local vigila tu red y te avisa al móvil (sin nube)",
       "published": "2026-12-25T18:00:05+00:00",
       "url": "https://www.youtube.com/watch?v=8_Kw8_7QKaU"
-    },
-    {
-      "videoId": "2YGWlzEdWOs",
-      "title": "¿Quién está conectado a tu wifi?",
-      "published": "2026-12-24T12:10:46+00:00",
-      "url": "https://www.youtube.com/watch?v=2YGWlzEdWOs"
-    },
-    {
-      "videoId": "LBtLtcOnsa0",
-      "title": "¿Quién está conectado a tu wifi? Encuéntralo y échalo hoy",
-      "published": "2026-12-24T12:08:22+00:00",
-      "url": "https://www.youtube.com/watch?v=LBtLtcOnsa0"
     }
   ]
 }
